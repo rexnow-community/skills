@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta name="rex-widget" content="type=card; width=x2; height=x2"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 宽和高分别只用 x1 / x2 / x3 / x4；宿主负责网格对齐。 -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.3 system-ui;color:#f6f7fa}
+.card{position:relative;width:100%;height:182px;background:#1b2029;overflow:hidden}
+.cover{position:absolute;left:0;top:0;width:100%;height:122px;background:#2a303c;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}
+.info{position:absolute;left:12px;right:12px;bottom:12px;overflow:hidden}h1{font-size:16px;line-height:1.25;font-weight:650;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:11px;color:#aeb7c8;margin:5px 0 0;white-space:nowrap;overflow:hidden}.empty{position:absolute;inset:12px;font-size:13px;color:#aeb7c8}
+.open{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color:transparent;cursor:pointer}.open:focus{outline:3px solid #fff;outline-offset:-4px}.open:disabled{cursor:default}
+/* rex-author-style */
+</style></head><body>
+<div class="card" id="card"><div class="cover" id="cover"><img id="image0" alt=""></div><div class="info" id="info"><h1 id="title"></h1><p class="meta" id="meta"></p></div><div class="empty" id="empty">等待内容</div><button class="open" id="open" disabled aria-label="打开详情"></button></div>
+<script>
+(function(){
+  var api=window.RexWidget,selected=null;
+  function el(id){return document.getElementById(id);}
+  function render(){
+    var page=api.content;selected=page && page.items && page.items[0];
+    el('cover').style.display=el('info').style.display=selected?'block':'none';el('empty').style.display=selected?'none':'block';
+    el('empty').textContent=page?'暂无内容':'等待内容';el('image0').removeAttribute('src');el('image0').style.display='none';
+    el('title').textContent=el('meta').textContent='';el('open').disabled=true;el('open').setAttribute('aria-label','打开详情');
+    if(!selected)return;
+    var src=selected.backdropPath || selected.posterPath || selected.detailPoster || selected.coverUrl;
+    if(src){el('image0').setAttribute('src',src);el('image0').style.display='block';}
+    el('title').textContent=(selected.title || '未提供标题').slice(0,160);
+    var parts=[];if(selected.releaseDate)parts.push(selected.releaseDate.slice(0,4));
+    if(typeof selected.rating==='number')parts.push('★ '+selected.rating.toFixed(1));
+    el('meta').textContent=parts.join(' · ');
+    var person=selected.type==='person' || selected.mediaType==='person';
+    el('open').disabled=!api.canOpen(person?'person':'item',selected.id);el('open').setAttribute('aria-label','打开'+(selected.title || '详情'));
+  }
+  function resize(){
+    var l=api.layout || {width:182,height:182,fontScale:1}, scale=Math.min(l.fontScale || 1,1.5);
+    var pad=Math.min(16,Math.max(8,l.width*.06)), titleSize=Math.max(12,Math.min(20,l.width*.085))*scale;
+    var showMeta=l.height>=140, textHeight=Math.min(l.height*.55,Math.ceil(pad*2+titleSize*1.25+(showMeta?11*scale*1.3+5:0)));
+    el('meta').style.display=showMeta?'block':'none';
+    el('card').style.height=l.height+'px';el('cover').style.height=Math.max(0,l.height-textHeight)+'px';
+    el('info').style.left=el('info').style.right=pad+'px';el('info').style.bottom=pad+'px';
+    el('title').style.fontSize=titleSize+'px';
+    el('meta').style.fontSize=11*scale+'px';el('meta').style.display=l.height>=140 && l.width>=120?'block':'none';
+  }
+  el('open').addEventListener('click',function(){
+    if(!selected)return;
+    var target=selected.type==='person' || selected.mediaType==='person'?'person':'item';
+    api.open(target,selected.id).catch(function(){el('meta').textContent='暂时无法打开';});
+  });
+  if(!api){el('empty').textContent='请用 Rex 宿主或配套预览器打开';return;}
+  api.onContentChanged(render);api.onLayoutChanged(resize);resize();render();
+})();
+</script></body></html>

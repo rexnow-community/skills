@@ -1,0 +1,15 @@
+{
+  "skillsDir": "skills",
+  "sources": [
+    {
+      "name": "rex-modules",
+      "url": "https://modules.rexnow.app/skill/rex-modules.zip",
+      "homepage": "https://modules.rexnow.app/"
+    },
+    {
+      "name": "rex-home-widget",
+      "url": "https://rexnow.tv/widgets/downloads/rex-home-widget-author-kit.zip",
+      "homepage": "https://rexnow.tv/widgets/"
+    }
+  ]
+}

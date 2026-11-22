@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Template: poster recommendation. Supported size enum: poster-collage. Other sizes use dedicated templates. --><html><head><meta name="rex-widget" content="type=poster-collage"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui;color:#f6f4ee}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #e5c491;outline-offset:3px}button:active{transform:scale(.95)}
+.widget{position:relative;width:100%;height:520px;overflow:hidden;border-radius:24px;background:#101b28}.backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.48;transition:opacity .45s}.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,18,30,.97),rgba(9,18,30,.72) 42%,rgba(9,18,30,.08))}.floor{position:absolute;inset:0;background:linear-gradient(0deg,#101b28 2%,rgba(16,27,40,.85) 15%,rgba(16,27,40,0) 65%)}
+.mast{position:absolute;top:24px;left:28px;right:28px;display:flex;align-items:center;justify-content:space-between;color:#cbc6b7;font-size:10px;letter-spacing:2px}.mast b{font-weight:600;color:#e6c999;letter-spacing:3px}.dot{margin:0 9px;color:#8e99ab}.number{font-size:10px;letter-spacing:2px;color:#b3bbc9}
+.info{position:absolute;left:28px;top:100px;width:51%;z-index:3}.type{color:#e0c695;letter-spacing:2px;font-size:9px;margin:0 0 13px}.title{font-size:38px;font-weight:620;letter-spacing:-1px;line-height:1.18;margin:0;max-height:96px;overflow:hidden}.metadata{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:17px;color:#c4cbd6;font-size:11px}.score{color:#e8c996;font-weight:650}.genres{margin-top:10px;color:#9baac0;font-size:10px;max-height:34px;overflow:hidden}.plot{font-size:12px;line-height:1.9;color:#bdc6d4;margin:17px 0 0;max-height:90px;overflow:hidden}.facts{display:none;margin-top:16px}.facts p{margin:6px 0;font-size:11px;color:#b8c5d8;max-height:34px;overflow:hidden}.facts .people{color:#e3ddd0}.facts .avatar{width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:7px;object-fit:cover}.facts .role{font-size:9px;color:#91a0b6;margin-left:8px}.fact-line{color:#b2bfd1;font-size:10px;margin-bottom:8px}.fact-view .plot{display:none}.fact-view .facts{display:block}.fact-view .genres{display:none}
+.stack{position:absolute;top:93px;right:34px;width:190px;height:285px;z-index:2}.poster{position:absolute;inset:0;overflow:hidden;border:1px solid #c4cfdf36;border-radius:12px;background:#223044;box-shadow:0 18px 38px #0006;transform-origin:50% 90%;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .45s}.poster img{width:100%;height:100%;object-fit:cover}.poster-placeholder{position:absolute;top:42%;left:0;right:0;text-align:center;color:#93a0b4;font-size:10px}.poster img{position:relative}.glint{position:absolute;inset:0;background:linear-gradient(135deg,#fff1,transparent 40%)}
+.footer{position:absolute;bottom:24px;left:28px;right:28px;z-index:4;display:flex;justify-content:space-between;align-items:center}.rail{display:flex;gap:7px;align-items:center}.thumbnail{position:relative;width:30px;height:43px;border-radius:4px;overflow:hidden;background:#243249;opacity:.45;transition:opacity .3s,transform .3s}.thumbnail img{width:100%;height:100%;object-fit:cover}.thumbnail.selected{opacity:1;transform:translateY(-4px);outline:1px solid #e1cc9e;outline-offset:3px}.controls{display:flex;gap:8px;align-items:center}.arrow{width:39px;height:39px;line-height:34px;border:1px solid #a2b1c34a;border-radius:50%;background:#0e1928cc;font-size:21px}.details{border:0;border-bottom:1px solid #a9a89f55;padding:4px 0;margin-right:6px;background:transparent;font-size:10px;color:#d4cec0}.notice{position:absolute;left:28px;bottom:78px;color:#d0bc95;font-size:9px;z-index:5;max-width:65%}.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b5c0d1;font-size:15px;letter-spacing:2px}.still .poster,.still .backdrop,.still .thumbnail{transition:none}
+.compact .mast{left:20px;right:20px;top:20px;font-size:8px}.compact .title{font-size:25px;max-height:65px}.compact .info{left:20px;top:78px;width:53%}.compact .type{font-size:8px;margin-bottom:11px}.compact .metadata{margin-top:12px;font-size:10px;gap:5px}.compact .genres{font-size:9px;margin-top:7px}.compact .plot{font-size:10px;max-height:59px;line-height:1.8;margin-top:12px}.compact .stack{top:69px;right:25px;width:103px;height:155px}.compact .poster{border-radius:8px}.compact .footer{left:20px;right:20px;bottom:20px}.compact .thumbnail{width:23px;height:34px}.compact .arrow{width:31px;height:31px;font-size:17px;line-height:25px}.compact .facts p{font-size:10px}.compact .notice{left:20px;bottom:64px;font-size:8px}.compact .details{font-size:9px}
+@media(prefers-reduced-motion:reduce){.poster,.backdrop,.thumbnail{transition:none}}
+button.title{display:block;width:100%;text-align:left;border:0;padding:0;background:transparent;color:inherit;cursor:pointer}button.poster{padding:0;cursor:pointer}.people{border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer}button:focus{outline:2px solid #e8c996;outline-offset:3px}
+/* rex-author-style */
+</style></head><body>
+<div id="widget" class="widget">
+<img id="backdrop" class="backdrop" alt=""><div class="shade"></div><div class="floor"></div>
+<div class="mast"><span><b>REX</b><span class="dot">/</span>下一部，正合心意</span><span id="number" class="number"></span></div>
+<div id="info" class="info"><p id="type" class="type"></p><button type="button" id="title" class="title" aria-label="打开当前条目"></button><div class="metadata"><span id="score" class="score"></span><span id="date"></span><span id="duration"></span></div><div id="genres" class="genres"></div><p id="plot" class="plot"></p><div class="facts"><div id="series" class="fact-line"></div><div id="people"></div></div></div>
+<div id="stack" class="stack"><button type="button" id="poster0" class="poster" aria-label="打开封面条目"><span class="poster-placeholder">暂无封面</span><img id="image0" alt=""><div class="glint"></div></button><button type="button" id="poster1" class="poster" aria-label="打开封面条目"><img id="image1" alt=""><div class="glint"></div></button><button type="button" id="poster2" class="poster" aria-label="打开封面条目"><img id="image2" alt=""><div class="glint"></div></button></div>
+<div id="footer" class="footer"><div class="rail"><div id="thumb0" class="thumbnail"><img id="thumbImage0" alt=""></div><div id="thumb1" class="thumbnail"><img id="thumbImage1" alt=""></div><div id="thumb2" class="thumbnail"><img id="thumbImage2" alt=""></div></div><div class="controls"><button type="button" id="open-list" class="details" aria-label="打开模块列表">更多</button><button id="details" class="details" aria-label="查看条目资料">条目资料 ↗</button><button id="previous" class="arrow" aria-label="上一张封面">‹</button><button id="next" class="arrow" aria-label="下一张封面">›</button></div></div>
+<div id="notice" class="notice" role="status"></div><div id="empty" class="empty">正在等待片单</div>
+</div>
+<script>
+(function(){
+  var api=window.RexWidget,byId=function(id){return document.getElementById(id);};
+  var root=byId('widget'),factView=false,pending=false,density='';
+  var snapshot=null,layout=null,index=0,supported=true,slotIndexes=[];
+  function text(id,value){byId(id).textContent=value==null?'':String(value);}
+  function image(id,src){var node=byId(id);if(src){if(node.getAttribute('src')!==src)node.setAttribute('src',src);node.style.display='block';}else{node.removeAttribute('src');node.style.display='none';}}
+  function poster(item){return item&&(item.posterPath||item.detailPoster||item.coverUrl);}
+  function className(){root.className='widget '+density+(factView?' fact-view':'');}
+  function render(){
+    snapshot=api.content;var items=snapshot&&snapshot.items?snapshot.items:[];
+    var state=api.state;index=state&&typeof state.index==='number'&&state.index>=0&&state.index<items.length?Math.floor(state.index):0;
+    var item=items[index],has=!!item&&supported;
+    byId('empty').style.display=has?'none':'flex';text('empty',!supported?'请选择「海报拼贴」尺寸或换用自己的模板':snapshot?'片单暂时留白':'正在等待片单');
+    byId('info').style.display=byId('stack').style.display=byId('footer').style.display=has?'block':'none';
+    if(has)byId('footer').style.display='flex';
+    text('notice','');image('backdrop',has&&(item.backdropPath||(item.backdropPaths||[])[0]));
+    if(!has){text('number','');return;}
+    text('title',(item.title||'未提供标题').slice(0,160));
+    var primaryTarget=item.mediaType==='person'||item.type==='person'?'person':'item';
+    if(api.canOpen(primaryTarget,item.id))byId('title').removeAttribute('disabled');else byId('title').setAttribute('disabled','');
+    if(api.canOpen('list'))byId('open-list').removeAttribute('disabled');else byId('open-list').setAttribute('disabled','');
+    text('type',item.mediaType==='tv'?'剧集 / EPISODES':item.mediaType==='person'?'人物 / PEOPLE':'电影 / CINEMA');
+    text('score',typeof item.rating==='number'?'★ '+item.rating.toFixed(1):'');
+    text('date',item.releaseDate||'');
+    var duration=item.durationText||(typeof item.duration==='number'?Math.round(item.duration/60)+' 分钟':'');text('duration',duration);
+    var genres=item.genreTitle||(item.genreItems||[]).map(function(g){return g.title;}).join(' / ');text('genres',genres);
+    text('plot',(item.description||'').slice(0,600));text('number',String(index+1).padStart(2,'0')+' / '+String(items.length).padStart(2,'0'));
+    var facts=[];if(item.season!=null)facts.push('第 '+item.season+' 季');if(item.episode!=null)facts.push('第 '+item.episode+' 集');if(item.language)facts.push(item.language);text('series',facts.join(' · '));
+    var people=byId('people');while(people.firstChild)people.removeChild(people.firstChild);
+    (item.peoples||[]).slice(0,3).forEach(function(person){var p=document.createElement('button');p.setAttribute('type','button');p.className='people';p.textContent=person.title;if(person.avatar){var avatar=document.createElement('img');avatar.className='avatar';avatar.setAttribute('src',person.avatar);avatar.setAttribute('alt','');p.insertBefore(avatar,p.firstChild);}var role=document.createElement('span');role.className='role';role.textContent=person.role||'';p.appendChild(role);if(!api.canOpen('person',person.id))p.setAttribute('disabled','');p.addEventListener('click',function(){openTarget('person',person.id);});people.appendChild(p);});
+    if(!people.firstChild&&!facts.length){var p=document.createElement('p');p.textContent='未提供更多资料';people.appendChild(p);}
+    for(var i=0;i<3;i++){
+      slotIndexes[i]=i;var relative=i-index;while(relative<0)relative+=items.length;relative=relative%Math.max(1,items.length);
+      var distance=relative===0?0:relative===1?1:-1;
+      var layer=byId('poster'+i);layer.style.display=i<items.length?'block':'none';
+      layer.style.zIndex=relative===0?'3':relative===1?'2':'1';
+      layer.style.transform='translateX('+(distance*28)+'px) rotate('+(distance*8)+'deg) scale('+(relative===0?1:.87)+')';
+      image('image'+i,poster(items[i]));byId('thumb'+i).style.display=i<items.length?'block':'none';
+      byId('thumb'+i).className='thumbnail'+(i===index?' selected':'');image('thumbImage'+i,poster(items[i]));
+      if(i>0&&!poster(items[i]))layer.style.display='none';
+    }
+    if(!poster(item)){slotIndexes[0]=index;image('image0',null);byId('poster0').style.display='block';byId('poster0').style.transform='none';byId('poster0').style.zIndex='3';byId('poster1').style.display=byId('poster2').style.display='none';}
+    if(items.length>3&&poster(item)){slotIndexes[0]=index;image('image0',poster(item));byId('poster0').style.transform='none';for(var j=1;j<3;j++)byId('poster'+j).style.display='none';}
+    for(var n=0;n<3;n++){var displayed=items[slotIndexes[n]],kind=displayed&&(displayed.mediaType==='person'||displayed.type==='person')?'person':'item';if(api.canOpen(kind,displayed&&displayed.id))byId('poster'+n).removeAttribute('disabled');else byId('poster'+n).setAttribute('disabled','');}
+    byId('previous').disabled=byId('next').disabled=items.length<2;
+    text('details',factView?'返回简介 ↙':'条目资料 ↗');className();
+  }
+  // This example supports the poster-collage size enum; other sizes use dedicated templates.
+  function resize(){
+    layout=api.layout;var w=layout?layout.width:400,h=layout?layout.height:400,scale=layout?layout.fontScale:1;
+    supported=!layout||!layout.module||layout.module.id==='poster-collage';
+    var small=w<520,gap=Math.max(20,w*.06),top=h*(small?.19:.165),font=(small?Math.max(22,w*.062):w*.06)*scale;
+    root.style.height=h+'px';density=small?'compact':'';className();
+    byId('info').style.left=gap+'px';byId('info').style.top=top+'px';byId('info').style.width=w*.46+'px';
+    byId('info').style.maxHeight=Math.max(0,h-top-(small?80:110))+'px';byId('info').style.overflow='hidden';
+    byId('title').style.fontSize=font+'px';byId('title').style.maxHeight=font*2.36+'px';
+    byId('plot').style.fontSize=(small?10.5:14)*scale+'px';byId('plot').style.maxHeight=(small?60:108)*scale+'px';
+    byId('stack').style.width=w*.30+'px';byId('stack').style.height=w*.45+'px';
+    byId('stack').style.top=h*.19+'px';byId('stack').style.right=w*.075+'px';
+    byId('footer').style.left=byId('footer').style.right=gap+'px';byId('footer').style.bottom=gap+'px';
+    byId('notice').style.left=gap+'px';byId('notice').style.bottom=(gap+(small?48:62))+'px';
+    render();
+  }
+  function openTarget(target,id){if(pending)return;pending=true;text('notice','');api.open(target,id).then(function(){pending=false;},function(){pending=false;text('notice','宿主未允许打开这个目标');});}
+  byId('title').addEventListener('click',function(){var item=snapshot&&snapshot.items[index];openTarget(item&&(item.mediaType==='person'||item.type==='person')?'person':'item',item&&item.id);});
+  byId('open-list').addEventListener('click',function(){openTarget('list');});
+  for(var slot=0;slot<3;slot++)(function(position){byId('poster'+position).addEventListener('click',function(){var itemIndex=slotIndexes[position],item=snapshot&&snapshot.items[itemIndex];openTarget(item&&(item.mediaType==='person'||item.type==='person')?'person':'item',item&&item.id);});})(slot);
+  function request(action){if(pending)return;pending=true;text('notice','');api.request(action).then(function(){pending=false;},function(){pending=false;text('notice','宿主未允许这次操作');});}
+  byId('previous').addEventListener('click',function(){request('previous');});byId('next').addEventListener('click',function(){request('next');});
+  byId('details').addEventListener('click',function(){factView=!factView;render();});
+  if(!api){text('empty','请在 Rex 宿主或演示网页中打开');return;}
+  api.onContentChanged(render);api.onStateChanged(render);api.onLayoutChanged(resize);resize();render();
+})();
+</script></body></html>

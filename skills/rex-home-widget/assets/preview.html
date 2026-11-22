@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src about:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Rex 模块排版预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1420;color:#e5edf9;font:15px/1.6 system-ui}main{padding:24px;max-width:1600px;margin:auto}h1{font-size:26px;margin:0}p{color:#a8b9ce}section{display:flex;gap:24px;align-items:flex-start;margin-top:22px}.controls{width:340px;flex-shrink:0}label{display:block;margin:12px 0}input,select,textarea,button{font:inherit;color:inherit;background:#19273b;border:1px solid #415775;border-radius:7px;padding:8px}input[type=number]{width:90px}input[type=file],textarea,select{width:100%}textarea{height:230px;font:12px/1.5 monospace}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #86c2ff}button:hover{background:#284365}.stage{flex:1;min-width:0;overflow:auto;border:1px solid #33455f;border-radius:14px;padding:20px;min-height:420px;background:#101b2a}iframe{display:block;border:0;background:#141d2b}#status{white-space:pre-wrap;color:#dec58f}small{color:#a8b9ce}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}@media(max-width:800px){section{display:block}.controls{width:auto}.stage{margin-top:20px}}
+</style></head><body><main>
+<h1>Rex 模块排版预览</h1>
+<p>本地浏览器 + mock API。用于布局练习，不代表原生 CSS 支持、沙箱安全、TV 焦点或帧率验收。</p>
+<section><div class="controls">
+<label>选择作者 HTML<input id="htmlFile" type="file" accept=".html,text/html"></label>
+<label>平台<select id="platform"><option value="ios">iPhone</option><option value="duo">Duo</option><option value="ipad">iPad</option><option value="macos">Mac</option><option value="tvos">Apple TV</option></select></label>
+<label>代码声明的类型<output id="declared-type">等待 HTML</output></label>
+<button id="resize" type="button">更新预览</button>
+<label>样本封面（仅本地）<input id="imageFile" type="file" accept="image/*"></label>
+<small>映射到 icon:preview.cover；默认是标有“合成封面”的占位图。</small>
+<label>内容 JSON<textarea id="content" spellcheck="false" aria-label="内容 JSON"></textarea></label>
+<div class="row"><button id="sample" type="button">合成样本</button><button id="empty" type="button">空列表</button><button id="apply" type="button">更新内容</button></div>
+<label>首次数据延迟（ms）<input id="delay" type="number" min="0" max="10000" value="600"></label>
+<button id="restart" type="button">重新加载 HTML</button>
+<p id="status" role="status">先选择同目录的 widget.html，或自己的模板。</p>
+</div><div class="stage"><iframe id="preview" title="模块布局" sandbox="allow-scripts" width="342" height="342" referrerpolicy="no-referrer"></iframe></div></section>
+</main><script src="preview-layouts.js"></script><script src="template.js"></script><script src="preview.js"></script></body></html>

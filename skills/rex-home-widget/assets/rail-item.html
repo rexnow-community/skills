@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta name="rex-widget" content="type=rail; height=420; item-ratio=2:3"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 全宽横滑由宿主承载；每个 HTML 只收到自己的 item。height 是整张海报高度。 -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui;color:#fff}
+.poster{position:relative;width:100%;height:420px;overflow:hidden;background:#1b2029}
+.art{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(8,10,16,.2) 60%,rgba(8,10,16,.95) 100%);pointer-events:none}
+.info{position:absolute;left:22px;right:22px;bottom:26px;overflow:hidden}
+.label{font-size:10px;letter-spacing:2px;color:#d3d6df;margin:0 0 8px}.title{font-size:25px;line-height:1.18;font-weight:700;margin:0;max-height:62px;overflow:hidden}
+.meta{font-size:12px;color:#d3d6df;margin:10px 0 0;white-space:nowrap;overflow:hidden}
+.open{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;border-radius:0;cursor:pointer;color:transparent}
+.open:focus{outline:3px solid #fff;outline-offset:-4px}.open:disabled{cursor:default}
+.empty{position:absolute;left:22px;right:22px;top:22px;font-size:14px;color:#b9bec9}.notice{font-size:11px;color:#d3d6df;margin-top:8px}
+/* rex-author-style */
+</style></head><body>
+<div class="poster" id="card"><img class="art" id="image0" alt=""><div class="shade"></div><div class="info" id="info"><p class="label" id="label">REX · 精选</p><h1 class="title" id="title"></h1><p class="meta" id="meta"></p><div class="notice" id="notice"></div></div><div class="empty" id="empty">等待内容</div><button class="open" id="open" disabled aria-label="打开详情"></button></div>
+<script>
+(function(){
+  var api=window.RexWidget, selected=null;
+  function el(id){return document.getElementById(id);}
+  function render(){
+    var page=api.content;selected=page && page.items && page.items[0];
+    el('image0').removeAttribute('src');el('image0').style.display='none';
+    el('info').style.display=selected?'block':'none';el('empty').style.display=selected?'none':'block';
+    el('empty').textContent=page?'暂无内容':'等待内容';el('open').disabled=true;el('open').setAttribute('aria-label','打开详情');
+    el('title').textContent=el('meta').textContent=el('notice').textContent='';
+    if(!selected)return;
+    var src=selected.posterPath || selected.detailPoster || selected.coverUrl;
+    if(src){el('image0').setAttribute('src',src);el('image0').style.display='block';}
+    el('title').textContent=(selected.title || '未提供标题').slice(0,160);
+    var parts=[];
+    if(selected.releaseDate)parts.push(selected.releaseDate.slice(0,4));
+    if(selected.genreTitle)parts.push(selected.genreTitle);
+    if(typeof selected.rating==='number')parts.push('★ '+selected.rating.toFixed(1));
+    el('meta').textContent=parts.join(' · ').slice(0,120);
+    var person=selected.type==='person' || selected.mediaType==='person';
+    el('open').disabled=!api.canOpen(person?'person':'item',selected.id);
+    el('open').setAttribute('aria-label','打开'+(selected.title || '详情'));
+  }
+  function resize(){
+    var l=api.layout || {width:280,height:420,fontScale:1};
+    var scale=Math.min(l.fontScale || 1,1.5), pad=Math.max(12,Math.min(26,l.width*.08));
+    el('card').style.height=l.height+'px';
+    el('info').style.left=el('info').style.right=pad+'px';el('info').style.bottom=pad+'px';
+    el('title').style.fontSize=Math.min(l.height*.09,Math.max(18,l.width*.09))*scale+'px';
+    el('title').style.maxHeight=Math.min(l.height*.32,70*scale)+'px';
+    el('label').style.display=l.height>=240?'block':'none';
+    el('meta').style.fontSize=12*scale+'px';el('meta').style.display=l.height>=180?'block':'none';
+  }
+  el('open').addEventListener('click',function(){
+    if(!selected)return;
+    var target=selected.type==='person' || selected.mediaType==='person'?'person':'item';
+    api.open(target,selected.id).catch(function(){el('notice').textContent='暂时无法打开';});
+  });
+  if(!api){el('empty').textContent='请用 Rex 宿主或配套预览器打开';return;}
+  api.onContentChanged(render);api.onLayoutChanged(resize);resize();render();
+})();
+</script></body></html>

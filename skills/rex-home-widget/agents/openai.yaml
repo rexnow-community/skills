@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rex 首页模块创作"
+  short_description: "按尺寸枚举创建 Rex 首页 HTML 模块，完成数据绑定、源码预览和交互接线"
+  default_prompt: "使用 $rex-home-widget 为 poster-collage 尺寸枚举创建一个首页推荐模块，提供可直接预览的 HTML，并说明宿主接线和验收方法。"

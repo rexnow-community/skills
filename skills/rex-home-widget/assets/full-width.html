@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="rex-widget" content="type=full-width; height=420">
+  <title>全宽推荐</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px system-ui; color: #fff; }
+    .feature { position: relative; height: 420px; overflow: hidden; background: #182132; }
+    .art, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .art { display: none; object-fit: cover; }
+    .shade { background: linear-gradient(180deg, transparent 24%, #0a101b44 46%, #0a101b 100%); }
+    .info { position: absolute; left: 24px; right: 24px; bottom: 24px; }
+    h1, p { margin: 0; }
+    h1 { font-size: 38px; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { margin-top: 7px; color: #cbd5e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .open { display: none; margin-top: 13px; padding: 8px 14px; border: 0; border-radius: 8px; background: #f3f6fa; color: #111827; font: inherit; font-weight: 600; cursor: pointer; }
+    .open:focus { outline: 2px solid #fff; outline-offset: 3px; }
+    .open:active { background: #d2dbea; }
+    .empty { position: absolute; left: 24px; top: 24px; color: #cbd5e4; }
+  </style>
+</head>
+<body>
+  <div class="feature" id="feature">
+    <img class="art" id="art" alt="">
+    <div class="shade"></div>
+    <div class="info" id="info">
+      <h1 id="title"></h1>
+      <p class="meta" id="meta"></p>
+      <button class="open" id="open" type="button">查看详情</button>
+    </div>
+    <p class="empty" id="empty">等待内容</p>
+  </div>
+  <script>
+    (function () {
+      var widget = window.RexWidget;
+      if (!widget) return;
+      function element(id) { return document.getElementById(id); }
+      var art = element('art');
+      var info = element('info');
+      var title = element('title');
+      var meta = element('meta');
+      var open = element('open');
+      var empty = element('empty');
+      var item = null;
+      var target = 'item';
+      var metadata = '';
+
+      function resize() {
+        var layout = widget.layout;
+        if (!layout) return;
+        var compact = layout.height < 155;
+        var inset = compact ? 12 : Math.max(16, Math.min(36, layout.width * 0.05));
+        element('feature').style.height = layout.height + 'px';
+        info.style.left = info.style.right = info.style.bottom = inset + 'px';
+        title.style.fontSize = (compact ? 20 : Math.max(24, Math.min(50, layout.width * 0.075))) + 'px';
+        meta.style.display = !compact && metadata ? 'block' : 'none';
+        open.style.marginTop = compact ? '5px' : '13px';
+        open.style.padding = compact ? '4px 8px' : '8px 14px';
+      }
+
+      function render() {
+        var content = widget.content;
+        item = content && content.items && content.items[0];
+        empty.style.display = item ? 'none' : 'block';
+        empty.textContent = content ? '暂无内容' : '等待内容';
+        info.style.display = item ? 'block' : 'none';
+
+        var image = item && (item.backdropPath || item.posterPath || item.detailPoster || item.coverUrl);
+        if (image) art.setAttribute('src', image);
+        else art.removeAttribute('src');
+        art.style.display = image ? 'block' : 'none';
+        if (!item) return;
+
+        title.textContent = (item.title || '未提供标题').slice(0, 160);
+        var parts = [];
+        if (item.releaseDate) parts.push(item.releaseDate.slice(0, 4));
+        if (item.genreTitle) parts.push(item.genreTitle);
+        if (typeof item.rating === 'number') parts.push('★ ' + item.rating.toFixed(1));
+        metadata = parts.join(' · ');
+        meta.textContent = metadata;
+        target = item.type === 'person' || item.mediaType === 'person' ? 'person' : 'item';
+        open.textContent = '查看详情';
+        open.style.display = widget.canOpen(target, item.id) ? 'inline-block' : 'none';
+        resize();
+      }
+
+      open.addEventListener('click', function () {
+        if (!item) return;
+        var id = item.id;
+        widget.open(target, id).catch(function () {
+          if (item && item.id === id) open.textContent = '暂时无法打开';
+        });
+      });
+      widget.onContentChanged(render);
+      widget.onLayoutChanged(resize);
+      resize();
+      render();
+    })();
+  </script>
+</body>
+</html>

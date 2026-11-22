@@ -1,0 +1,68 @@
+name: Sync Upstream Skills
+
+on:
+  schedule:
+    # Run every 6 hours (UTC)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-skills
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync skill archives
+        id: sync
+        run: |
+          python3 scripts/sync_skills.py \
+            --summary-file /tmp/sync-summary.md \
+            --commit-message-file /tmp/commit-msg.txt
+
+          if [ -n "$(git status --porcelain -- skills/ sync-state.json)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish job summary
+        if: always()
+        run: |
+          if [ -f /tmp/sync-summary.md ]; then
+            cat /tmp/sync-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup Node.js
+        if: steps.sync.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify skills.sh discovery
+        if: steps.sync.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          npx --yes skills add . --list
+
+      - name: Commit and push updates
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A -- skills/ sync-state.json
+          if [ -s /tmp/commit-msg.txt ]; then
+            git commit -F /tmp/commit-msg.txt
+          else
+            git commit -m "chore(skills): sync upstream skills"
+          fi
+
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

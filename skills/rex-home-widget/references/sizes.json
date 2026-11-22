@@ -1,0 +1,32 @@
+[
+  {
+    "declaration": "type=card; width=x2; height=x1",
+    "title": "卡片 · 高 x1",
+    "usage": "宽、高分别使用 x1～x4；同一档位按首页网格对齐。"
+  },
+  {
+    "declaration": "type=card; width=x2; height=x2",
+    "title": "卡片 · 高 x2",
+    "usage": "宽、高分别使用 x1～x4；同一档位按首页网格对齐。"
+  },
+  {
+    "declaration": "type=card; width=x2; height=x3",
+    "title": "卡片 · 高 x3",
+    "usage": "宽、高分别使用 x1～x4；同一档位按首页网格对齐。"
+  },
+  {
+    "declaration": "type=card; width=x2; height=x4",
+    "title": "卡片 · 高 x4",
+    "usage": "宽、高分别使用 x1～x4；同一档位按首页网格对齐。"
+  },
+  {
+    "declaration": "type=full-width; height=420",
+    "title": "全宽单卡",
+    "usage": "占满可用行宽，高度按逻辑点声明；一份 HTML 接收当前页。"
+  },
+  {
+    "declaration": "type=rail; height=420; item-ratio=2:3",
+    "title": "全宽横滑 · 2:3 海报",
+    "usage": "高度为单个 item 总高；每个实例接收一条，宿主负责横滑。"
+  }
+]

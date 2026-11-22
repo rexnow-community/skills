@@ -1,0 +1,19 @@
+[
+  {"method":"tmdb","match":{"api":"movie/popular"},"response":{"results":[{"id":550,"title":"离线电影","overview":"用于验证返回字段","poster_path":"/offline.jpg","backdrop_path":"/backdrop.jpg","vote_average":8.4,"release_date":"2026-01-01"}]}},
+  {"method":"tmdb","match":{"api":"search/movie"},"response":{"results":[{"id":550,"title":"搜索命中","vote_average":8.4}]}},
+  {"method":"tmdb","match":{"api":"movie/550"},"response":{"id":550,"title":"详情电影","genres":[{"id":18,"name":"剧情"}],"images":{"backdrops":[{"file_path":"/still.jpg"}]},"recommendations":{"results":[{"id":551,"title":"关联电影"}]}}},
+  {"method":"tmdb","match":{"api":"genre/movie/list"},"response":{"genres":[{"id":18,"name":"剧情"},{"id":28,"name":"动作"}]}},
+  {"method":"tmdb","match":{"api":"genre/tv/list"},"response":{"genres":[{"id":10765,"name":"科幻剧集"}]}},
+  {"method":"tmdb","match":{"api":"watch/providers/regions"},"response":{"results":[{"iso_3166_1":"US","native_name":"美国"},{"iso_3166_1":"CN","native_name":"中国"}]}},
+  {"method":"tmdb","match":{"api":"watch/providers/movie"},"response":{"results":[{"provider_id":1,"provider_name":"示例平台","display_priorities":{"US":1,"CN":2}}]}},
+  {"method":"tmdb","match":{"api":"watch/providers/tv"},"response":{"results":[{"provider_id":2,"provider_name":"剧集平台"}]}},
+  {"method":"tmdb","match":{"api":"discover/movie"},"response":{"results":[{"id":550,"title":"电影发现"}]}},
+  {"method":"tmdb","match":{"api":"discover/tv"},"response":{"results":[{"id":551,"name":"剧集发现"}]}},
+  {"method":"tmdb","match":{"api":"trending/all/day"},"response":{"results":[{"id":550,"title":"趋势电影","media_type":"movie"}]}},
+  {"method":"tmdb","match":{"api":"trending/movie/day"},"response":{"results":[{"id":550,"title":"今日趋势"}]}},
+  {"method":"tmdb","match":{"api":"trending/movie/week"},"response":{"results":[{"id":550,"title":"本周趋势"}]}},
+  {"method":"tmdb","match":{"api":"movie/550/similar"},"response":{"results":[{"id":551,"title":"相似电影"}]}},
+  {"method":"request","match":{"url":"https://example.com/anime"},"response":{"statusCode":200,"headers":{},"data":{"animes":[{"animeId":"anime-42","animeTitle":"示例番剧","type":"tv"}]}}},
+  {"method":"request","match":{"url":"https://example.com/anime/anime-42/episodes"},"response":{"statusCode":200,"headers":{},"data":{"episodes":[{"episodeId":"ep-4201","episodeTitle":"第 1 集"}]}}},
+  {"method":"request","match":{"url":"https://example.com/comments/ep-4201"},"response":{"statusCode":200,"headers":{},"data":{"count":1,"comments":[{"cid":1,"p":"1.0,1,16777215","m":"离线弹幕"}]}}}
+]
