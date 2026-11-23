@@ -73,7 +73,7 @@ var WidgetMetadata = {
 |---|---|
 | `id` | 必填字符串，模块的唯一标识，发布后不要再改。没有自动生成的默认值 |
 | `title` / `version` | 必填字符串。修改模块后递增 `version` |
-| `requiredVersion` | 必填字符串，模块需要的最低**脚本引擎**版本（不是 App 版本）。已发布基线为 `0.0.6`，开发版为 `0.0.7` |
+| `requiredVersion` | 必填字符串，填写模块核心功能需要的最低脚本引擎版本。仅作增强的[自定义按钮](#module-actions)可以保留原列表的最低版本 |
 | `modules` | 必填数组，每一项是一个入口，见下文 |
 | `contentType` | 可选，声明整个模块的内容类型，见[模块内容类型](#content-type) |
 | `description` / `author` / `site` | 可选展示信息 |
@@ -119,6 +119,67 @@ var WidgetMetadata = {
 入口函数接收一个参数对象，返回数组或 Promise。`loadDetail(link)` 是例外，它只接收一个 link 字符串。
 
 函数之间不要依赖上一次调用留下的全局变量：详情、搜索等调用可能在新的运行环境里执行。需要持久数据时用 [`Widget.storage`](#runtime)。
+
+## 自定义按钮与条目菜单 {#module-actions new=0.0.9}
+
+引擎 `0.0.9` 支持两种自定义操作。每个操作都填写稳定的 `id`、显示给用户的 `title` 和同一脚本里的顶层函数名 `functionName`。用户点选操作时，Rex 才调用该函数。
+
+| 想把按钮放在哪里 | 声明位置 | 回调收到的参数 |
+|---|---|---|
+| 首页「编辑分区」选中模块后，参数上方的「模块操作」 | 对应的 `WidgetMetadata.modules[]` 入口里写 `editActions` | 当前分区参数和 `actionId` |
+| 长按影片或右键打开的条目菜单 | 列表函数返回的每个媒体条目里写 `actions` | 模块全局参数、`actionId` 和条目的原始 `itemId` |
+
+下面是可复制的完整模块。在编辑分区点「刷新片单」可重新加载预览。长按《黑客帝国》选择「加入模块收藏」，下次打开菜单时会看到「取消模块收藏」。这个收藏保存在模块自己的 `Widget.storage` 里。
+
+```js
+var WidgetMetadata = {
+  id: "com.example.action-list",
+  title: "我的片单",
+  version: "1.0.0",
+  requiredVersion: "0.0.7",
+  modules: [{
+    id: "movies",
+    title: "电影",
+    functionName: "loadMovies",
+    editActions: [
+      { id: "refresh", title: "刷新片单", functionName: "refreshMovies" }
+    ]
+  }]
+};
+
+function refreshMovies() {
+  return { refresh: true };
+}
+
+function loadMovies() {
+  const id = 603;
+  const saved = Widget.storage.get("favorite:" + id) === "1";
+  return [{
+    id, type: "tmdb", mediaType: "movie", title: "黑客帝国",
+    actions: [{
+      id: "favorite",
+      title: saved ? "取消模块收藏" : "加入模块收藏",
+      functionName: "toggleFavorite"
+    }]
+  }];
+}
+
+function toggleFavorite({ itemId }) {
+  const key = "favorite:" + itemId;
+  if (Widget.storage.get(key) === "1") {
+    Widget.storage.remove(key);
+    return { message: "已取消模块收藏", refresh: true };
+  }
+  Widget.storage.set(key, "1");
+  return { message: "已加入模块收藏", refresh: true };
+}
+```
+
+回调参数的值都是字符串。上例点击影片菜单时，`actionId` 是 `"favorite"`，`itemId` 是 `"603"`。编辑页按钮标题可以放进 `WidgetMetadata.i18n`，条目菜单直接显示脚本返回的标题。
+
+回调支持 `async`。`message` 用于显示提示，`refresh: true` 请求刷新相关预览或列表，让 Rex 重新读取数据和菜单标题。两个字段都可省略。编辑分区的配置仍由用户在编辑页保存。
+
+**最低版本**按模块用途填写。上例的片单在引擎 `0.0.7` 也能浏览，因此保留 `requiredVersion: "0.0.7"`；如果核心流程必须点击按钮才能完成，填写 `"0.0.9"`。在支持按钮的 Rex 客户端中分别点一次编辑页和条目菜单，检查回调效果。
 
 ## 参数 {#params}
 

@@ -1,6 +1,6 @@
 ---
 name: rex-modules
-description: 编写、修改和测试 Rex 单文件 JavaScript 模块（WidgetMetadata、列表/详情/搜索、资源、字幕、弹幕、i18n）。用户提到 Rex 模块、Rex widget、WidgetMetadata、Widget.http / Widget.tmdb，或要为 Rex 写片单、搜索源、弹幕源时使用。
+description: 编写、修改和测试 Rex 单文件 JavaScript 模块（WidgetMetadata、列表/详情/搜索、自定义按钮与条目菜单、资源、字幕、弹幕、i18n）。用户提到 Rex 模块、Rex widget、WidgetMetadata、Widget.http / Widget.tmdb，或要为 Rex 写片单、搜索源、弹幕源时使用。
 ---
 
 # 编写 Rex 模块
@@ -30,8 +30,10 @@ Rex 模块是一个独立的 JavaScript 文件：顶层 `var WidgetMetadata = {.
 
 ## 必须遵守的规则
 
-- `WidgetMetadata` 顶层必填 `id`、`title`、`version`、`requiredVersion`（最低脚本引擎版本，已发布基线为 `"0.0.6"`）、`modules`。`id` 发布后保持稳定。修改模块后递增 `version`。依赖 `contentType` 时使用开发版要求 `"0.0.7"`，音乐页面回调见[作者指南](references/guide.md#music-pages)和[音乐 Demo](examples/music-demo.js)。
+- `WidgetMetadata` 顶层必填 `id`、`title`、`version`、`requiredVersion`（核心功能需要的最低脚本引擎版本）、`modules`。`id` 发布后保持稳定。修改模块后递增 `version`。依赖 `contentType` 时最低填 `"0.0.7"`，音乐页面回调见[作者指南](references/guide.md#music-pages)和[音乐 Demo](examples/music-demo.js)。
 - 每个入口写稳定的 `id` 和 `functionName`；搜索写在顶层 `search`，不是 `type: "search"` 的入口。
+- 写自定义按钮时，先确定用户在哪里点。首页「编辑分区」的按钮写在对应入口的 `editActions`，回调读取分区参数和 `actionId`。长按或右键菜单写在返回条目的 `actions`，回调读取模块全局参数、`actionId` 和原始 `itemId`。两者都声明 `{ id, title, functionName }`，顶层回调可按需返回 `message` 和 `refresh: true`。
+- 按钮依赖引擎 `0.0.9`。基础列表在 `0.0.7` 可独立使用时可保留原最低版本，核心功能依赖按钮时填 `"0.0.9"`。在支持该能力的 Rex 客户端验收点击、提示和刷新。见[完整按钮示例](references/guide.md#module-actions)。
 - 参数的 `value`、`enumOptions[].value`、`placeholders[].value` 一律是**字符串**；函数收到的参数值也都是字符串，计算前 `Number(...)`。
 - `language`、`timezone`、`userId`、`configId` 只有声明了对应 `type` 的参数才会注入。
 - 返回条目必填 `id`（字符串或整数）和 `type`。TMDB 条目用 `type: "tmdb"` + 数字 id + `mediaType: "movie" | "tv"` + 原始图片路径；自有条目用 `type: "url"` + `link`，详情由 `loadDetail(link)` 提供。

@@ -7,6 +7,8 @@ description: 创建或修改 Rex 首页 HTML 展示模块，生成接收宿主�
 
 先读 [作者指南](references/authoring-guide.md)，了解字段、尺寸、图片、交互与预算。以用户需求为目标，复用 [最小模板](assets/widget.html) 或 [交互演示卡](assets/showcase.html) 或 [全宽单卡](assets/full-width.html) 或 [全宽横滑 item](assets/rail-item.html)，交付可编辑的单文件 HTML；需要离线预览时一并交付 `assets/preview.html`、`assets/preview.js`、`assets/preview-layouts.js`、`assets/template.js`。交互卡使用 previous/next 及 open 目标事件，条目资料展开仍是实例内 UI；不含样本数据和网络请求，需宿主提供图片 token。
 
+背景示例共用一张只读的封面和片名卡，可直接在工作台「背景示例」中切换或复制源码。[透明](assets/background-transparent.html)、[标准玻璃](assets/background-glass.html)、[通透玻璃](assets/background-clear-glass.html)、[模糊背景](assets/background-blur.html)。透明卡让首页背景透出。两种玻璃分别声明 `background=glass` 和 `background=clear-glass`，顶层保持透明。模糊背景声明 `rex-artwork` 的 `background-blur`，显示宿主返回的封面柔化图。
+
 ## 工作方式
 
 1. 确定展示信息、承载方式、尺寸、目标平台和必要交互。每份 HTML 在 head 中用 `<meta name="rex-widget" content="type=card; width=x2; height=x2">` 声明承载和尺寸，不在预览时切换；不要求覆盖全部首页尺寸；小卡、横幅和复杂方卡可分别设计。能从上下文确定的直接实施；只有缺项会改变成品时才提问。

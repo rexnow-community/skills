@@ -3,17 +3,17 @@
   "skills": {
     "rex-home-widget": {
       "url": "https://rexnow.tv/widgets/downloads/rex-home-widget-author-kit.zip",
-      "contentSha256": "ac414341e34c89737cd70dc2a03b838012b7b6b58c55a2a0cc5406e239be1714",
-      "zipSha256": "e9e2e01465afbb257c46d384130635f78ef2898158d8909af8ff77bc0a4fac13",
-      "etag": "\"6b02ff02-a721\"",
-      "lastModified": "Sun, 22 Nov 2026 14:41:06 GMT",
-      "fileCount": 12
+      "contentSha256": "04fe6084c2dc56db31274bf5ae89d0da086e013589598e049893860f77c185bb",
+      "zipSha256": "81ebf51e0170d7ed8428e781c4c90a721e5bc3ad6c3c8f256708a4d4b1c41adb",
+      "etag": "\"6b03bd5a-bc3f\"",
+      "lastModified": "Mon, 23 Nov 2026 04:13:14 GMT",
+      "fileCount": 16
     },
     "rex-modules": {
       "url": "https://modules.rexnow.app/skill/rex-modules.zip",
-      "contentSha256": "378fe9cfa0835481bfa42cc9f56f96b6da11b54f7738486c54ca0ec05ca3be5a",
-      "zipSha256": "ce90e0deae79f4055116558da4e1b597ca25a7d9186f017ddd4402285669c735",
-      "etag": "\"68534e5656fa0e38360f807994357ecd\"",
+      "contentSha256": "1d6b1e9d7b454451b869881c6155f052ee2a9d3f3e8ba0f8491ac2a18bbc921b",
+      "zipSha256": "a56edee4c9e649d9234adbf6da83adc52219e9e79929dfd6a74776a73b85cd82",
+      "etag": "\"3338ec52f27970f444ff5c6562621da5\"",
       "lastModified": null,
       "fileCount": 20
     }

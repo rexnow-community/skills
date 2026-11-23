@@ -199,6 +199,17 @@ cornerRadius        App 指定的外框圆角，只读
 
 旧17种原生模板 ID 仅为兼容旧实验资源保留，不作为新作者入口；完整旧推荐卡 [showcase.html](../assets/showcase.html) 继续使用 poster-collage。新声明需包含对应尺寸协议的客户端。浏览器预览不代表原生校验、排版、TV 焦点或性能已验收。
 
+### 四种背景示例
+
+工作台侧栏的「背景示例」用相同的封面、片名和年份展示四种背景。点击示例后可打开「源码」编辑，也可导出单文件 HTML。
+
+| 示例 | 背景来源和写法 |
+| --- | --- |
+| [透明](../assets/background-transparent.html) | 页面底色透明，直接透出卡片后面的首页。 |
+| [标准玻璃](../assets/background-glass.html) | 在尺寸声明中加 `background=glass`，由宿主在卡片背后绘制标准玻璃。 |
+| [通透玻璃](../assets/background-clear-glass.html) | 在尺寸声明中加 `background=clear-glass`，首页的颜色和细节更清楚。 |
+| [模糊背景](../assets/background-blur.html) | 用 `rex-artwork` 声明 `background-blur`。宿主返回封面的柔化图后，用它铺底，前景封面保持清晰。 |
+
 ### 卡片背景玻璃
 
 想让整张卡片坐在系统原生玻璃上（和首页其他玻璃卡同一种材质），在 HTML 里声明：
@@ -210,7 +221,7 @@ cornerRadius        App 指定的外框圆角，只读
 - `background=glass` 是标准玻璃，`clear-glass` 更通透。玻璃的形状就是 App 统一的卡片圆角，作者不能指定。
 - 卡片位图本身透明，**不要给 html/body 或最外层容器铺不透明底色**，否则玻璃被盖住。需要压暗时用半透明渐变。
 - 材质由宿主绘制：iOS/tvOS 26 是 Liquid Glass，更早系统是模糊材质，「减弱视觉效果」时是平涂；明暗跟随宿主主题。它不占 heavy/backdrop 预算，但只采样卡片后面的首页，不采样卡片里的 HTML。
-- 浏览器预览器不绘制这层材质，玻璃观感只能在 App 里看。
+- 网页工作台用同一张首页底图与 CSS 近似展示两种玻璃的区别。系统原生材质的观感请在 App 里查看。
 
 ## 交互可以做到哪里
 
