@@ -1,10 +1,10 @@
 # 编写 Rex 模块 {#top}
 
-> **0.0.7 开发版 · 新增音乐和听书模块**
+> **0.1.0 开发版 · 新增全局设置按钮、网页回调与原生弹窗**
 >
-> 模块作者现在可以通过 `WidgetMetadata.contentType` 声明 `music`（音乐）或 `audiobook`（听书），让支持该版本的 Rex 客户端使用对应的展示与播放体验。音乐模块可提供流派、专辑列表、歌手、专辑详情和电台的数据，页面由 Rex 呈现。
+> 引擎 `0.1.0` 新增模块详情 / 全局设置页自定义按钮（`WidgetMetadata.globalActions`）、打开系统浏览器并自动附带回调地址（`Widget.openWebView`）、原生弹窗（`Widget.alert`）、`rex://` / `rexnow://` 与 Universal Link 回写以及 tvOS 局域网扫码直连回写；`0.0.9` 支持编辑页按钮与条目菜单，`0.0.7` 起支持音乐和听书模块（`contentType`）。
 >
-> [模块类型说明](#content-type) · [音乐模块示例](#music)
+> [自定义按钮与网页回调](#module-actions) · [模块类型说明](#content-type) · [音乐模块示例](#music)
 
 Rex 模块是一个独立的 JavaScript 文件：顶层声明全局对象 `WidgetMetadata` 描述模块，再用普通的顶层函数实现每个入口。Rex 读取 `WidgetMetadata` 生成首页卡片、搜索、详情和播放相关的功能，调用你的函数拿到数据。
 
@@ -79,6 +79,8 @@ var WidgetMetadata = {
 | `description` / `author` / `site` | 可选展示信息 |
 | `iconurl` | 可选图标地址，也接受 `iconUrl` / `iconURL` |
 | `globalParams` | 可选，模块级参数，对所有入口生效 |
+| `globalActions` | 可选，模块详情 / 全局设置页里的自定义操作按钮，见[自定义按钮与网页回调](#module-actions) |
+| `events` | 可选，订阅待看 / 收藏变更事件（`watchlistAdded`、`watchlistRemoved`、`favoriteAdded`、`favoriteRemoved`） |
 | `search` | 可选，搜索入口 |
 | `detailCacheDuration` | 可选，详情缓存秒数，默认 60 |
 | `continuousPlay` | 可选布尔值，作为连播的默认偏好，默认 `false` |
@@ -120,14 +122,17 @@ var WidgetMetadata = {
 
 函数之间不要依赖上一次调用留下的全局变量：详情、搜索等调用可能在新的运行环境里执行。需要持久数据时用 [`Widget.storage`](#runtime)。
 
-## 自定义按钮与条目菜单 {#module-actions new=0.0.9}
+## 自定义按钮、网页回调与弹窗 {#module-actions new=0.1.0}
 
-引擎 `0.0.9` 支持两种自定义操作。每个操作都填写稳定的 `id`、显示给用户的 `title` 和同一脚本里的顶层函数名 `functionName`。用户点选操作时，Rex 才调用该函数。
+引擎 `0.0.9` 支持编辑页按钮和条目菜单；引擎 `0.1.0` 新增全局设置页按钮（`globalActions`）、打开网页并自动附带回调地址（`Widget.openWebView`）、原生弹窗（`Widget.alert`）、URL Scheme / Universal Link 回调与 KV 直写，以及全局参数回写。每个按钮都填写稳定的 `id`、显示给用户的 `title` 和同一脚本里的顶层函数名 `functionName`。用户点选操作时，Rex 才调用该函数。
 
-| 想把按钮放在哪里 | 声明位置 | 回调收到的参数 |
-|---|---|---|
-| 首页「编辑分区」选中模块后，参数上方的「模块操作」 | 对应的 `WidgetMetadata.modules[]` 入口里写 `editActions` | 当前分区参数和 `actionId` |
-| 长按影片或右键打开的条目菜单 | 列表函数返回的每个媒体条目里写 `actions` | 模块全局参数、`actionId` 和条目的原始 `itemId` |
+| 想把按钮放在哪里 | 声明位置 | 最低版本 | 回调收到的参数 |
+|---|---|---|---|
+| 模块详情 / 全局设置页的「模块操作」 | 顶层 `WidgetMetadata.globalActions` | `0.1.0` | 模块全局参数、`moduleId` 和 `actionId`（由网页回调唤起时另带回调 query 参数和 `callbackUrl`） |
+| 首页「编辑分区」选中模块后，参数上方的「模块操作」 | 对应的 `WidgetMetadata.modules[]` 入口里写 `editActions` | `0.0.9` | 当前分区参数和 `actionId` |
+| 长按影片或右键打开的条目菜单 | 列表函数返回的每个媒体条目里写 `actions` | `0.0.9` | 模块全局参数、`actionId` 和条目的原始 `itemId` |
+
+### 编辑页按钮与条目菜单（0.0.9） {#module-actions-edit}
 
 下面是可复制的完整模块。在编辑分区点「刷新片单」可重新加载预览。长按《黑客帝国》选择「加入模块收藏」，下次打开菜单时会看到「取消模块收藏」。这个收藏保存在模块自己的 `Widget.storage` 里。
 
@@ -175,11 +180,98 @@ function toggleFavorite({ itemId }) {
 }
 ```
 
-回调参数的值都是字符串。上例点击影片菜单时，`actionId` 是 `"favorite"`，`itemId` 是 `"603"`。编辑页按钮标题可以放进 `WidgetMetadata.i18n`，条目菜单直接显示脚本返回的标题。
+回调参数的值都是字符串。上例点击影片菜单时，`actionId` 是 `"favorite"`，`itemId` 是 `"603"`。全局与编辑页按钮标题可以放进 `WidgetMetadata.i18n`，条目菜单直接显示脚本返回的标题。
 
 回调支持 `async`。`message` 用于显示提示，`refresh: true` 请求刷新相关预览或列表，让 Rex 重新读取数据和菜单标题。两个字段都可省略。编辑分区的配置仍由用户在编辑页保存。
 
-**最低版本**按模块用途填写。上例的片单在引擎 `0.0.7` 也能浏览，因此保留 `requiredVersion: "0.0.7"`；如果核心流程必须点击按钮才能完成，填写 `"0.0.9"`。在支持按钮的 Rex 客户端中分别点一次编辑页和条目菜单，检查回调效果。
+### 全局设置按钮、打开网页与弹窗（0.1.0） {#global-actions}
+
+在 `WidgetMetadata.globalActions` 声明全局操作后，模块详情 / 全局设置页会显示「模块操作」分区。处理函数除返回 `message`、`refresh` 外，还支持：
+
+- **打开网页**：调用 `await Widget.openWebView(urlOrOptions)` 或直接返回 `{ openUrl, title?, callbackAction? }`（仅允许 `http` / `https`）。打开前 App 会自动在目标网址上附带一个 `callback` 查询参数（原网址已含 `callback` 参数时保留原值）：
+  - **iOS**：默认使用系统内嵌 Safari 页（`SFSafariViewController`，支持一键切到外部 Safari），自动附带 `callback=rex://module-kv?id=<moduleId>`（传了 `callbackAction` 时为 `rex://module-callback?id=<moduleId>&action=<callbackAction>`）。传 `{ authSession: true }` 或 `{ ephemeral: true }` 时使用 `ASWebAuthenticationSession`。
+  - **macOS**：附带相同的 `rex://` 回调参数，用系统默认浏览器打开。
+  - **tvOS**：启动电视本机局域网临时服务，二维码直接编码附带 `callback=http://<电视IP>:<端口>/kv?k=<token>&id=<moduleId>`（或 `/callback?...`）的目标网页网址。手机扫码一步直达目标网页，完成后自动回写电视并关闭二维码。
+- **原生弹窗**：调用 `await Widget.alert("提示")`、`await Widget.alert("标题", "内容")` 或 `await Widget.alert({ title, message, confirmText, cancelText, destructive })`，返回 `{ confirmed, cancelled }`。传入 `cancelText` 时展示双按钮确认框。
+- **回写全局参数**：返回 `globalParams: { [name]: value }` 可直接写回 `WidgetMetadata.globalParams` 中已声明的参数（自动忽略未声明键以及 `userId` / `configId`）。
+
+> **隐私与安全边界**
+>
+> App **不会**帮模块读取或回传网页 Cookie / DOM。`Widget.openWebView` 与 `Widget.alert` 仅在用户主动触发的全局设置操作或回调动作中可用，后台列表加载、搜索与播放阶段调用会直接失败。
+
+### 网页回调、URL Scheme 与 Universal Link（0.1.0） {#module-callbacks}
+
+网页端不需要区分 iOS、macOS 还是 tvOS：从自己的 query 取出 `callback`，保留原有参数（如 `id` 和 tvOS 的 `k`）并追加 KV 参数后执行**顶层 GET 页面跳转**（`location.href` 或服务端 302；不要用 `fetch` 或 POST，避免 HTTPS 调 tvOS 局域网 HTTP 被 Mixed Content 拦截）。客户端按标准 `URLSearchParams`（`application/x-www-form-urlencoded`）解码参数，`+` 与 `%20` 均会解码为空格，字面 `+` 使用 `%2B`：
+
+```js
+// 网页端示例（三端通用）
+const cb = new URLSearchParams(location.search).get("callback");
+const target = new URL(cb);
+target.searchParams.set("token", "demo_token_123");
+target.searchParams.set("user", "alice");
+location.href = target.toString();
+```
+
+App 同时支持主 scheme `rex://`、防冲突备用 scheme `rexnow://`，以及 Universal Link `https://rexnow.tv/<route>`（外部 Safari 也可以直接唤起）：
+
+| 路由 | 别名 | 用途 |
+|---|---|---|
+| `rex://module-kv?id=<id>&token=abc&user=alice` | `rexnow://module-kv`、`https://rexnow.tv/module-kv`、`widget-kv` | 直接写入目标模块的 `Widget.storage`。单键可用 `&key=k&value=v`，删除用 `&key=k&op=remove`；默认 `refresh=true` 立即刷新缓存与动态枚举（可传 `refresh=false` 跳过）。单次最多 20 项，键 ≤ 256 字节，值 ≤ 16 KB |
+| `rex://module-callback?id=<id>&action=<actionId>&code=123` | `rexnow://module-callback`、`https://rexnow.tv/module-callback`、`widget-callback` | 调用目标模块在 `globalActions` 中声明的对应函数（`action` 匹配 `id` 或 `functionName`），其余 query 参数与完整 `callbackUrl` 一起传入 `params` |
+
+全局设置按钮与网页回写示例：
+
+```js
+var WidgetMetadata = {
+  id: "com.example.web-auth",
+  title: "网页配置示例",
+  version: "1.0.0",
+  requiredVersion: "0.1.0",
+  globalParams: [
+    { name: "authCode", title: "授权码", type: "input" }
+  ],
+  globalActions: [
+    { id: "openForKV", title: "打开网页写入 KV", functionName: "openForKV" },
+    { id: "openForCallback", title: "打开网页并回调", functionName: "openForCallback" },
+    { id: "onAuthCallback", title: "处理授权回调", functionName: "onAuthCallback" }
+  ],
+  modules: [{ id: "list", title: "列表", functionName: "loadItems" }]
+};
+
+async function openForKV() {
+  const ok = await Widget.alert({
+    title: "打开网页",
+    message: "网页完成后跳转回附带的 callback 地址即可写入本地 KV。",
+    confirmText: "打开",
+    cancelText: "取消"
+  });
+  if (!ok.confirmed) return { message: "已取消" };
+  // 默认不传 callbackAction：App 自动附带写入 Widget.storage 的 callback 地址
+  await Widget.openWebView({ url: "https://example.com/connect", title: "连接账号" });
+  return { refresh: true };
+}
+
+function openForCallback() {
+  // 传 callbackAction：App 自动附带回调 onAuthCallback 的地址
+  return {
+    openUrl: "https://example.com/oauth/authorize",
+    callbackAction: "onAuthCallback"
+  };
+}
+
+async function onAuthCallback(params) {
+  const code = params.code || "";
+  if (!code) {
+    await Widget.alert("提示", "未收到授权码");
+    return {};
+  }
+  Widget.storage.set("authCode", code);
+  await Widget.alert("授权成功", "已保存：" + code);
+  return { globalParams: { authCode: code }, refresh: true, message: "授权完成" };
+}
+```
+
+**最低版本**按模块用途填写。基础列表在 `0.0.7` 能独立使用时保留 `"0.0.7"`；核心功能依赖编辑页/条目按钮时填 `"0.0.9"`；核心功能依赖全局设置按钮、`Widget.openWebView`、`Widget.alert` 或 URL Scheme 回调时填 `"0.1.0"`。在支持的 Rex 客户端中实测点击、弹窗、外部 Safari / tvOS 扫码回写与刷新效果。
 
 ## 参数 {#params}
 
@@ -424,6 +516,10 @@ Widget.storage.get("key"); Widget.storage.remove("key"); Widget.storage.keys(); 
 // 跨模块共享缓存（需指定命名空间）
 Widget.sharedCache.set("my-namespace", "key", { value: 1 });
 Widget.sharedCache.get("my-namespace", "key");
+
+// 原生弹窗与打开网页（仅全局设置按钮 / 回调动作可用，0.1.0+；不读取 Cookie）
+const confirmed = await Widget.alert({ title: "确认", message: "是否继续？", confirmText: "继续", cancelText: "取消" });
+const webResult = await Widget.openWebView({ url: "https://example.com/auth", title: "网页登录", callbackAction: "onAuthCallback" });
 
 console.log("调试信息", { title });
 ```

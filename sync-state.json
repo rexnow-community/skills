@@ -11,9 +11,9 @@
     },
     "rex-modules": {
       "url": "https://modules.rexnow.app/skill/rex-modules.zip",
-      "contentSha256": "1d6b1e9d7b454451b869881c6155f052ee2a9d3f3e8ba0f8491ac2a18bbc921b",
-      "zipSha256": "a56edee4c9e649d9234adbf6da83adc52219e9e79929dfd6a74776a73b85cd82",
-      "etag": "\"3338ec52f27970f444ff5c6562621da5\"",
+      "contentSha256": "f9dda492e35e3b21c791f45474f75fdf181a1d741eb74e6087c3116ad5e5b07e",
+      "zipSha256": "490fb5561ce6f46fb8d971ab3051054739d0239bbc2b1d0ad06dea0f42aabbfb",
+      "etag": "\"854c3a539c3a26e12e66082470fc96a7\"",
       "lastModified": null,
       "fileCount": 20
     }

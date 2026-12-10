@@ -32,8 +32,12 @@ Rex 模块是一个独立的 JavaScript 文件：顶层 `var WidgetMetadata = {.
 
 - `WidgetMetadata` 顶层必填 `id`、`title`、`version`、`requiredVersion`（核心功能需要的最低脚本引擎版本）、`modules`。`id` 发布后保持稳定。修改模块后递增 `version`。依赖 `contentType` 时最低填 `"0.0.7"`，音乐页面回调见[作者指南](references/guide.md#music-pages)和[音乐 Demo](examples/music-demo.js)。
 - 每个入口写稳定的 `id` 和 `functionName`；搜索写在顶层 `search`，不是 `type: "search"` 的入口。
-- 写自定义按钮时，先确定用户在哪里点。首页「编辑分区」的按钮写在对应入口的 `editActions`，回调读取分区参数和 `actionId`。长按或右键菜单写在返回条目的 `actions`，回调读取模块全局参数、`actionId` 和原始 `itemId`。两者都声明 `{ id, title, functionName }`，顶层回调可按需返回 `message` 和 `refresh: true`。
-- 按钮依赖引擎 `0.0.9`。基础列表在 `0.0.7` 可独立使用时可保留原最低版本，核心功能依赖按钮时填 `"0.0.9"`。在支持该能力的 Rex 客户端验收点击、提示和刷新。见[完整按钮示例](references/guide.md#module-actions)。
+- 写自定义按钮时，先确定用户在哪里点：
+  - 模块详情 / 全局设置页按钮写在顶层 `WidgetMetadata.globalActions`（引擎 `0.1.0`），回调收到全局参数、`moduleId`、`actionId`（被回调唤起时另带回调 query 参数和 `callbackUrl`），可调用 `Widget.openWebView`、`Widget.alert`，并可返回 `globalParams`、`openUrl`、`message`、`refresh`。
+  - 首页「编辑分区」的按钮写在对应入口的 `editActions`（`0.0.9`），回调读取分区参数和 `actionId`。
+  - 长按或右键菜单写在返回条目的 `actions`（`0.0.9`），回调读取模块全局参数、`actionId` 和原始 `itemId`。
+- 打开网页与回写（`0.1.0`）：`Widget.openWebView({ url, title?, callbackAction?, authSession?, ephemeral? })` 或返回 `{ openUrl, callbackAction? }` 会由 App 自动给 URL 附带 `callback`（iOS / macOS 为 `rex://module-kv?id=...` 或 `rex://module-callback?...`，tvOS 为电视局域网 `/kv` 或 `/callback` 地址并直出目标页二维码）。外部 Safari 也支持 `rex://`、`rexnow://` 与 Universal Link `https://rexnow.tv/module-kv` / `module-callback`。网页完成后只需往 `callback` 追加 KV 参数做顶层跳转（`location.href` / 302），App **绝不**读取或回传网页 Cookie / DOM。
+- 最低版本按核心依赖填写：基础列表在 `0.0.7` 可独立使用时可保留原最低版本；依赖编辑/条目按钮填 `"0.0.9"`；依赖全局设置按钮、`Widget.openWebView`、`Widget.alert` 或 URL Scheme 回调填 `"0.1.0"`。见[完整按钮与网页回调示例](references/guide.md#module-actions)。
 - 参数的 `value`、`enumOptions[].value`、`placeholders[].value` 一律是**字符串**；函数收到的参数值也都是字符串，计算前 `Number(...)`。
 - `language`、`timezone`、`userId`、`configId` 只有声明了对应 `type` 的参数才会注入。
 - 返回条目必填 `id`（字符串或整数）和 `type`。TMDB 条目用 `type: "tmdb"` + 数字 id + `mediaType: "movie" | "tv"` + 原始图片路径；自有条目用 `type: "url"` + `link`，详情由 `loadDetail(link)` 提供。
@@ -52,6 +56,7 @@ Rex 模块是一个独立的 JavaScript 文件：顶层 `var WidgetMetadata = {.
 - `Widget.tmdb.get("movie/popular", { params })` **直接返回响应体**：写 `body.results`，不是 `.data.results`。不要在模块里放 TMDB key。
 - `Widget.html.load(html)` 返回 Cheerio 的 `$`。
 - `Widget.storage`（本模块，同步）和 `Widget.sharedCache`（跨模块，带命名空间）。不要依赖上一次调用留下的全局变量。
+- `Widget.alert(...)`（原生提示/确认框，返回 `{ confirmed, cancelled }`）与 `Widget.openWebView(...)`（打开系统 Safari / 默认浏览器 / tvOS 局域网扫码页并自动附带 `callback`，不读取 Cookie），两者仅在全局设置操作或回调动作中可用（引擎 `0.1.0`）。
 - `console.log` 输出会出现在测试页、本地脚本的 `logs` 和 App 的模块调试台里；模块正常运行时，除非打开了 JS 调试日志，App 不记录。
 
 ## 交付前检查

@@ -40,7 +40,7 @@ export function validateManifest(m) {
   const unknown=(v,keys,path)=>{for(const k of Object.keys(v))if(!keys.includes(k))add(`${path}.${k}`,'Rex manifest 未识别字段','warning');};
   if(!object(m)) return [{level:'error',path:'$',message:'WidgetMetadata 必须为对象'}];
   for(const k of ['id','title','version','requiredVersion']) if(typeof m[k]!=='string')add(k,'必填字符串');
-  unknown(m,['id','title','version','requiredVersion','description','author','site','iconurl','iconUrl','iconURL','globalParams','modules','search','detailCacheDuration','continuousPlay','contentType','i18n'],'$');
+  unknown(m,['id','title','version','requiredVersion','description','author','site','iconurl','iconUrl','iconURL','globalParams','globalActions','events','modules','search','detailCacheDuration','continuousPlay','contentType','i18n'],'$');
   for(const k of ['description','author','site','iconurl','iconUrl','iconURL'])if(m[k]!=null&&typeof m[k]!=='string')add(k,'应为字符串');
   if(m.detailCacheDuration!=null&&typeof m.detailCacheDuration!=='number')add('detailCacheDuration','错误类型会回退 60 秒','warning');
   if(m.contentType!=null&&!['video','music','audiobook','shortDrama'].includes(m.contentType))add('contentType','未知内容类型会按未指定处理','warning');
@@ -67,20 +67,34 @@ export function validateManifest(m) {
       }
     });
   }
+  function actions(list,path) {
+    if(list==null)return; if(!Array.isArray(list)){add(path,'应为数组');return;}
+    list.forEach((a,i)=>{
+      const at=`${path}[${i}]`; if(!object(a)){add(at,'操作必须是对象');return;}
+      unknown(a,['id','title','functionName'],at);
+      for(const k of ['id','title','functionName'])if(typeof a[k]!=='string'||!a[k].trim())add(`${at}.${k}`,'必填非空字符串');
+    });
+  }
   params(m.globalParams,'globalParams');
+  actions(m.globalActions,'globalActions');
+  if(m.events!=null){
+    if(!object(m.events))add('events','应为对象','warning');
+    else unknown(m.events,['watchlistAdded','watchlistRemoved','favoriteAdded','favoriteRemoved'],'events');
+  }
   if(!Array.isArray(m.modules))add('modules','必填数组');
   for(const [i,v] of [...(Array.isArray(m.modules)?m.modules:[]).map((v,i)=>[i,v]),...(m.search==null?[]:[['search',m.search]])]) {
     const at=i==='search'?'search':`modules[${i}]`; if(!object(v)){add(at,'必须是对象');continue;}
-    unknown(v,['id','title','subtitle','functionName','params','cacheDuration','type','iconurl','iconUrl','iconURL'],at);
+    unknown(v,['id','title','subtitle','functionName','params','editActions','cacheDuration','type','iconurl','iconUrl','iconURL'],at);
     for(const k of ['title','functionName'])if(typeof v[k]!=='string')add(`${at}.${k}`,'必填字符串');
     if(v.id==null)add(`${at}.id`,'缺省使用 title 的 MD5；建议稳定 id','warning');
     for(const k of ['subtitle','type','iconurl','iconUrl','iconURL'])if(v[k]!=null&&typeof v[k]!=='string')add(`${at}.${k}`,'应为字符串');
     if(v.cacheDuration!=null&&typeof v.cacheDuration!=='number')add(`${at}.cacheDuration`,'应为数值秒，字符串会解码失败');
     params(v.params,`${at}.params`);
+    actions(v.editActions,`${at}.editActions`);
   }
   return issues;
 }
-const mediaKeys = `id name avatar avatarUrl profilePath role type title subtitle description coverUrl coverRatio posterPath posterUrl posterURL posterurl poster_url detailPoster detailPosterPath detailPosterUrl detailPosterURL detail_poster detail_poster_path backdropPath backdropPaths backdropImageUrls releaseDate mediaType media_type rating genreTitle genreItems genres categories peoples people actors cast duration durationText trailers trailerItems trailerUrl trailerUrls remoteTrailers previewUrl albumMotionArtwork videoUrl link season seasonIndex seasonNumber episode childItems customHeaders headers episodeItems tracks relatedItems language playerType externalSubtitles subtitleTracks subtitles`.split(' ');
+const mediaKeys = `id name avatar avatarUrl profilePath role type title subtitle description coverUrl coverRatio posterPath posterUrl posterURL posterurl poster_url detailPoster detailPosterPath detailPosterUrl detailPosterURL detail_poster detail_poster_path backdropPath backdropPaths backdropImageUrls releaseDate mediaType media_type rating genreTitle genreItems genres categories peoples people actors cast duration durationText trailers trailerItems trailerUrl trailerUrls remoteTrailers previewUrl albumMotionArtwork videoUrl link season seasonIndex seasonNumber episode childItems customHeaders headers episodeItems tracks relatedItems language playerType externalSubtitles subtitleTracks subtitles actions`.split(' ');
 export function validateResult(raw, kind='list') {
   const issues=[];const add=(path,message,level='error')=>issues.push({level,path,message});
   const keys=(v,allowed,path)=>Object.keys(v).forEach(k=>{if(!allowed.includes(k))add(`${path}.${k}`,'未知字段；Rex 不消费它','warning');});
