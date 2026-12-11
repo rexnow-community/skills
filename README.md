@@ -1,6 +1,6 @@
 # RexNow Community Skills
 
-自动同步官方 RexNow Agent Skills 压缩包，并按 [skills.sh](https://skills.sh/) 规范托管在 GitHub，方便直接通过 `npx skills` 一键安装和更新，无需每次手动重新下载 ZIP。
+自动同步官方 RexNow Agent Skills 压缩包，并按 [skills.sh](https://skills.sh/) 规范托管在 GitHub，方便直接作为插件或通过 `npx skills` 一键安装和更新，无需每次手动重新下载 ZIP。
 
 ## 包含的 Skills
 
@@ -9,7 +9,151 @@
 | [`rex-modules`](skills/rex-modules/SKILL.md) | 编写、修改和测试 Rex 单文件 JavaScript 模块（片单、搜索源、弹幕源等） | [rex-modules.zip](https://modules.rexnow.app/skill/rex-modules.zip) |
 | [`rex-home-widget`](skills/rex-home-widget/SKILL.md) | 创建或修改 Rex 首页 HTML 展示模块 | [rex-home-widget-author-kit.zip](https://rexnow.tv/widgets/downloads/rex-home-widget-author-kit.zip) |
 
-## 安装与更新（skills.sh）
+## 安装
+
+仓库本身就是一个插件（名称 `rexnow`，包含全部 skills），也是一个插件市场（名称 `rexnow-community`）。每个 Agent 需要单独安装，点开对应的 Agent 查看命令。
+
+<details>
+<summary><b>Claude Code</b></summary>
+
+```bash
+claude plugin marketplace add rexnow-community/skills
+claude plugin install rexnow@rexnow-community
+```
+
+会话内也可以用：
+
+```text
+/plugin marketplace add rexnow-community/skills
+/plugin install rexnow@rexnow-community
+```
+
+更新：
+
+```bash
+claude plugin update rexnow@rexnow-community
+```
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+```bash
+codex plugin marketplace add rexnow-community/skills
+codex plugin add rexnow@rexnow-community
+```
+
+也可以在会话中输入 `/plugins`，在 `rexnow-community` 分组下安装。
+
+更新：
+
+```bash
+codex plugin marketplace upgrade rexnow-community
+```
+
+</details>
+
+<details>
+<summary><b>GitHub Copilot CLI</b></summary>
+
+```bash
+copilot plugin install rexnow-community/skills
+```
+
+更新：
+
+```bash
+copilot plugin update rexnow
+```
+
+</details>
+
+<details>
+<summary><b>Gemini CLI</b></summary>
+
+```bash
+gemini extensions install https://github.com/rexnow-community/skills
+```
+
+更新：
+
+```bash
+gemini extensions update rexnow
+```
+
+</details>
+
+<details>
+<summary><b>Antigravity</b>（手动更新）</summary>
+
+```bash
+agy plugin install https://github.com/rexnow-community/skills
+```
+
+重新执行同一命令即可更新。
+
+</details>
+
+<details>
+<summary><b>Grok Build</b></summary>
+
+```bash
+grok plugin install https://github.com/rexnow-community/skills --trust
+```
+
+更新：
+
+```bash
+grok plugin update rexnow
+```
+
+</details>
+
+<details>
+<summary><b>Qwen Code</b></summary>
+
+```bash
+qwen extensions install rexnow-community/skills
+```
+
+按提示选择 `rexnow`。更新：
+
+```bash
+qwen extensions update rexnow
+```
+
+</details>
+
+<details>
+<summary><b>Factory Droid</b></summary>
+
+```bash
+droid plugin marketplace add https://github.com/rexnow-community/skills
+droid plugin install rexnow@rexnow-community
+```
+
+</details>
+
+<details>
+<summary><b>Cursor</b>（手动更新）</summary>
+
+```bash
+git clone https://github.com/rexnow-community/skills ~/.cursor/plugins/local/rexnow
+```
+
+然后执行 **Developer: Reload Window**。更新：
+
+```bash
+git -C ~/.cursor/plugins/local/rexnow pull
+```
+
+</details>
+
+<details>
+<summary><b>其他 Agent，或只装单个 skill</b>（skills.sh）</summary>
+
+通过 [skills.sh](https://skills.sh/) 安装，支持绝大多数 Agent：
 
 ```bash
 # 查看仓库内可用的 skills
@@ -30,26 +174,13 @@ npx skills check
 npx skills update
 ```
 
-## 作为插件安装
+</details>
 
-仓库本身就是一个插件（名称 `rexnow`，包含全部 skills），同时也是一个插件市场（名称 `rexnow-community`）。上游同步后插件内容随仓库提交一起更新。
+### 插件配置文件
 
-| Agent | 安装 | 更新 |
-| --- | --- | --- |
-| Claude Code | `claude plugin marketplace add rexnow-community/skills`<br>`claude plugin install rexnow@rexnow-community` | `claude plugin update rexnow@rexnow-community` |
-| Codex | `codex plugin marketplace add rexnow-community/skills`<br>`codex plugin add rexnow@rexnow-community`（或在会话中 `/plugins` 安装） | `codex plugin marketplace upgrade rexnow-community` |
-| GitHub Copilot CLI | `copilot plugin install rexnow-community/skills` | `copilot plugin update rexnow` |
-| Gemini CLI | `gemini extensions install https://github.com/rexnow-community/skills` | `gemini extensions update rexnow` |
-| Antigravity（`agy`） | `agy plugin install https://github.com/rexnow-community/skills` | 重新执行安装命令 |
-| Cursor | `git clone https://github.com/rexnow-community/skills ~/.cursor/plugins/local/rexnow`，然后执行 **Developer: Reload Window** | `git -C ~/.cursor/plugins/local/rexnow pull` |
-
-Claude Code 会话内也可以用 `/plugin marketplace add rexnow-community/skills` 和 `/plugin install rexnow@rexnow-community`。
-
-对应的配置文件：
-
-- [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)：Claude Code 插件市场（Copilot CLI 也可读取）
+- [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)：Claude Code 插件市场（Copilot CLI、Qwen Code、Factory Droid 也读取它）
 - [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)：Codex 插件市场
-- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Antigravity / Cursor 通用
+- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Antigravity / Grok Build / Cursor 通用
 - [`gemini-extension.json`](gemini-extension.json)：Gemini CLI 扩展清单
 
 各家都从 `skills/<name>/SKILL.md` 自动发现 skills，新增上游 skill 源后无需改动上述文件。
