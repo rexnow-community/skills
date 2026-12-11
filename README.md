@@ -40,6 +40,7 @@ npx skills update
 | Codex | `codex plugin marketplace add rexnow-community/skills`<br>`codex plugin add rexnow@rexnow-community`（或在会话中 `/plugins` 安装） | `codex plugin marketplace upgrade rexnow-community` |
 | GitHub Copilot CLI | `copilot plugin install rexnow-community/skills` | `copilot plugin update rexnow` |
 | Gemini CLI | `gemini extensions install https://github.com/rexnow-community/skills` | `gemini extensions update rexnow` |
+| Antigravity（`agy`） | `agy plugin install https://github.com/rexnow-community/skills` | 重新执行安装命令 |
 | Cursor | `git clone https://github.com/rexnow-community/skills ~/.cursor/plugins/local/rexnow`，然后执行 **Developer: Reload Window** | `git -C ~/.cursor/plugins/local/rexnow pull` |
 
 Claude Code 会话内也可以用 `/plugin marketplace add rexnow-community/skills` 和 `/plugin install rexnow@rexnow-community`。
@@ -48,7 +49,7 @@ Claude Code 会话内也可以用 `/plugin marketplace add rexnow-community/skil
 
 - [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)：Claude Code 插件市场（Copilot CLI 也可读取）
 - [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)：Codex 插件市场
-- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Cursor 通用
+- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Antigravity / Cursor 通用
 - [`gemini-extension.json`](gemini-extension.json)：Gemini CLI 扩展清单
 
 各家都从 `skills/<name>/SKILL.md` 自动发现 skills，新增上游 skill 源后无需改动上述文件。
