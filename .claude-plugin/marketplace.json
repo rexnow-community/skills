@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "rexnow-community",
+  "description": "RexNow 官方 Agent Skills 的自动同步镜像",
+  "owner": {
+    "name": "rexnow-community",
+    "url": "https://github.com/rexnow-community"
+  },
+  "plugins": [
+    {
+      "name": "rexnow",
+      "source": "./",
+      "description": "Rex 模块（rex-modules）与 Rex 首页 HTML 展示模块（rex-home-widget）创作 skills",
+      "homepage": "https://github.com/rexnow-community/skills",
+      "repository": "https://github.com/rexnow-community/skills",
+      "category": "development",
+      "keywords": ["rex", "rexnow", "skills"]
+    }
+  ]
+}
