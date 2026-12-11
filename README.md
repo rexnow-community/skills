@@ -136,26 +136,14 @@ droid plugin install rexnow@rexnow-community
 </details>
 
 <details>
-<summary><b>Cursor</b>（手动更新）</summary>
+<summary><b>Cursor 及其他 Agent，或只装单个 skill</b>（skills.sh）</summary>
+
+通过 [skills.sh](https://skills.sh/) 安装，支持 Cursor、OpenCode 等绝大多数 Agent：
 
 ```bash
-git clone https://github.com/rexnow-community/skills ~/.cursor/plugins/local/rexnow
-```
+# 安装到 Cursor
+npx skills add rexnow-community/skills --agent cursor
 
-然后执行 **Developer: Reload Window**。更新：
-
-```bash
-git -C ~/.cursor/plugins/local/rexnow pull
-```
-
-</details>
-
-<details>
-<summary><b>其他 Agent，或只装单个 skill</b>（skills.sh）</summary>
-
-通过 [skills.sh](https://skills.sh/) 安装，支持绝大多数 Agent：
-
-```bash
 # 查看仓库内可用的 skills
 npx skills add rexnow-community/skills --list
 
@@ -180,7 +168,7 @@ npx skills update
 
 - [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)：Claude Code 插件市场（Copilot CLI、Qwen Code、Factory Droid 也读取它）
 - [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)：Codex 插件市场
-- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Antigravity / Grok Build / Cursor 通用
+- [`plugin.json`](plugin.json)：[Agent Plugins](https://agent-plugins.org/) 标准清单，Codex / Copilot CLI / Antigravity / Grok Build 通用
 - [`gemini-extension.json`](gemini-extension.json)：Gemini CLI 扩展清单
 
 各家都从 `skills/<name>/SKILL.md` 自动发现 skills，新增上游 skill 源后无需改动上述文件。
