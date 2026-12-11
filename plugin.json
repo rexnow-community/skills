@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rexnow",
+  "description": "Rex 模块（rex-modules）与 Rex 首页 HTML 展示模块（rex-home-widget）创作 skills",
+  "author": {
+    "name": "rexnow-community",
+    "url": "https://github.com/rexnow-community"
+  },
+  "homepage": "https://github.com/rexnow-community/skills",
+  "repository": "https://github.com/rexnow-community/skills",
+  "keywords": ["rex", "rexnow", "skills"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RexNow",
+        "shortDescription": "编写 Rex 模块与首页 HTML 展示模块",
+        "developerName": "rexnow-community",
+        "category": "Coding",
+        "websiteURL": "https://github.com/rexnow-community/skills"
+      }
+    }
+  }
+}
