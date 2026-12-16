@@ -3,7 +3,7 @@
   'use strict';
   function read(html, allowed) {
     const tags = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|template)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*?>[\s\S]*?(?:<\/\1\s*>|$)|<(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
-    const entries = [];
+    const entries = [], tvSizes = [];
     for (const token of html.matchAll(tags)) {
       if (!/^<meta(?=[\s/>])/i.test(token[0])) continue;
       const attributes = {};
@@ -12,6 +12,7 @@
         const key = pair[1].toLowerCase();
         if (!Object.prototype.hasOwnProperty.call(attributes, key)) attributes[key] = pair[2] ?? pair[3] ?? pair[4];
       }
+      if ((attributes.name || '').toLowerCase() === 'rex-tv-size') tvSizes.push(attributes.content);
       if ((attributes.name || '').toLowerCase() === 'rex-widget') entries.push(attributes.content || '');
     }
     if (!entries.length) throw new Error('缺少类型声明：请添加 <meta name="rex-widget" content="type=card; width=x2; height=x2">。');
@@ -44,20 +45,47 @@
         const ratio = /^([1-9][0-9]?):([1-9][0-9]?)$/.exec(fields['item-ratio'] || '');
         if (!ratio || Number(ratio[1]) / Number(ratio[2]) < 1 / 3 || Number(ratio[1]) / Number(ratio[2]) > 3) throw new Error('横滑须声明 item-ratio，例如 2:3；比例范围 1:3～3:1');
         sizing.itemAspectRatio = Number(ratio[1]) / Number(ratio[2]);
+        if (tvSizes.length === 1 && ['poster', 'x1', 'x2', 'x3', 'x4'].includes(tvSizes[0])) sizing.tvSize = tvSizes[0];
       }
     }
     return {type: kind, sizing};
   }
   function moduleID(html, allowed) { return read(html, allowed).type; }
+  const televisionScale = 139 / 84;
+  function contentScale(layout) {
+    const sizing = layout.module.sizing;
+    return layout.platform === 'tvos' && sizing && !sizing.tvSize
+      ? Math.min(televisionScale, layout.width / 50, layout.height / 50) : 1;
+  }
+  function authorViewport(layout) {
+    const scale = contentScale(layout), viewport = {...layout};
+    for (const key of ['width', 'height', 'containerWidth', 'containerHeight', 'referenceWidth', 'referenceHeight', 'cornerRadius', 'artworkCornerRadius']) {
+      if (typeof viewport[key] === 'number') viewport[key] /= scale;
+    }
+    return viewport;
+  }
   function resolve(declaration, catalog, platform) {
     const sizing = declaration.sizing;
-    if (!sizing) return JSON.parse(JSON.stringify(catalog.layouts[platform][declaration.type]));
+    if (!sizing) {
+      const preset = JSON.parse(JSON.stringify(catalog.layouts[platform][declaration.type]));
+      if (platform.toLowerCase() === 'tvos' && preset.module?.columns === -1 && typeof preset.artworkCornerRadius !== 'number') {
+        preset.artworkCornerRadius = 12;
+      }
+      return preset;
+    }
     const env = catalog.environments[platform], grid = env.grid;
     const span = units => units * grid.unit + (units - 1) * grid.gap;
     let width, height;
     if (sizing.kind === 'card') { width = span(sizing.columns); height = span(sizing.rows); }
     else {
-      height = Math.min(sizing.height, Math.max(96, Math.min(960, env.containerHeight * .85)));
+      let preferredHeight = sizing.height;
+      if (platform === 'tvos' && sizing.kind === 'rail') {
+        const ratio = sizing.itemAspectRatio;
+        let cardWidth = ratio <= 1 ? 220 : ratio <= 2 ? 360 : span(3);
+        if (sizing.tvSize) cardWidth = sizing.tvSize === 'poster' ? 220 : span(Number(sizing.tvSize.slice(1)));
+        preferredHeight = cardWidth / sizing.itemAspectRatio;
+      } else if (platform === 'tvos' && sizing.kind === 'full-width') preferredHeight *= televisionScale;
+      height = Math.min(preferredHeight, Math.max(96, Math.min(960, env.containerHeight * .85)));
       width = env.availableWidth;
       if (sizing.kind === 'rail') {
         const ratio = sizing.itemAspectRatio;
@@ -68,14 +96,20 @@
         width = Math.max(50, height * ratio);
       }
     }
-    return {module: {id: declaration.type, title: label(declaration), style: declaration.type, columns: sizing.columns || 0, rows: sizing.rows || 0, sizing},
+    const layout = {module: {id: declaration.type, title: label(declaration), style: declaration.type, columns: sizing.columns || 0, rows: sizing.rows || 0, sizing},
       platform, width, height, containerWidth: env.containerWidth, containerHeight: env.containerHeight,
       referenceWidth: env.referenceWidth, referenceHeight: env.containerHeight, fontScale: env.fontScale,
       cornerRadius: Math.min(20, width / 2, height / 2)};
+    const normalizedPlatform = platform.toLowerCase();
+    const isFullWidth = sizing.kind === 'rail' || sizing.kind === 'full-width';
+    if (isFullWidth && ['tvos', 'ios', 'ipad', 'ipados', 'duo', 'iphone duo', 'ios on mac', 'macos'].includes(normalizedPlatform)) {
+      layout.artworkCornerRadius = 12;
+    }
+    return layout;
   }
   function label(declaration) {
     const s = declaration.sizing;
     return !s ? declaration.type : s.kind === 'card' ? '卡片 · 宽 x' + s.columns + ' / 高 x' + s.rows : s.kind === 'rail' ? '全宽横滑 · ' + s.height + ' pt' : '全宽单卡 · ' + s.height + ' pt';
   }
-  globalThis.RexWidgetTemplate = Object.freeze({moduleID, read, resolve, label});
+  globalThis.RexWidgetTemplate = Object.freeze({moduleID, read, resolve, label, contentScale, authorViewport});
 })();

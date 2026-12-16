@@ -9,27 +9,44 @@
     body { margin: 0; font: 14px system-ui; color: #fff; }
     .feature { position: relative; height: 420px; overflow: hidden; background: #182132; }
     .art, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-    .art { display: none; object-fit: cover; }
+    .art { display: none; object-fit: cover; object-position: center 30%; }
     .shade { background: linear-gradient(180deg, transparent 24%, #0a101b44 46%, #0a101b 100%); }
     .info { position: absolute; left: 24px; right: 24px; bottom: 24px; }
     h1, p { margin: 0; }
     h1 { font-size: 38px; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .meta { margin-top: 7px; color: #cbd5e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plot { display: none; margin-top: 12px; color: #d5dce8; line-height: 1.6; overflow: hidden; }
     .open { display: none; margin-top: 13px; padding: 8px 14px; border: 0; border-radius: 8px; background: #f3f6fa; color: #111827; font: inherit; font-weight: 600; cursor: pointer; }
     .open:focus { outline: 2px solid #fff; outline-offset: 3px; }
     .open:active { background: #d2dbea; }
+    .next { display: none; position: absolute; gap: 12px; }
+    .next button { position: relative; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #243249; cursor: pointer; }
+    .next button:focus { outline: 2px solid #fff; outline-offset: 3px; }
+    .next img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .next span { position: absolute; left: 6px; right: 6px; bottom: 6px; font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .empty { position: absolute; left: 24px; top: 24px; color: #cbd5e4; }
+    /* 宽幅（iPad、Mac）：左侧信息栏 + 右下角后续条目，不是把手机版拉宽。 */
+    .wide .shade { background: linear-gradient(90deg, #0a101bf2 0%, #0a101bcc 34%, #0a101b33 62%, transparent 80%), linear-gradient(180deg, transparent 60%, #0a101b99 100%); }
+    .wide .info { right: auto; top: auto; }
+    .wide h1 { white-space: normal; max-height: 2.3em; }
+    .wide .plot { display: block; }
+    .wide .next { display: flex; }
+    /* 横向画幅但只有竖海报：海报独立成框放左侧，不把 2:3 海报裁成横幅（矮卡同样适用） */
+    .poster .shade { display: none; }
+    .poster .art { border-radius: 8px; }
   </style>
 </head>
 <body>
-  <div class="feature" id="feature">
+  <div class="feature" id="feature" data-rex-artwork>
     <img class="art" id="art" alt="">
     <div class="shade"></div>
     <div class="info" id="info">
       <h1 id="title"></h1>
       <p class="meta" id="meta"></p>
+      <p class="plot" id="plot"></p>
       <button class="open" id="open" type="button">查看详情</button>
     </div>
+    <div class="next" id="next"></div>
     <p class="empty" id="empty">等待内容</p>
   </div>
   <script>
@@ -37,41 +54,110 @@
       var widget = window.RexWidget;
       if (!widget) return;
       function element(id) { return document.getElementById(id); }
+      function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
+      var feature = element('feature');
       var art = element('art');
       var info = element('info');
       var title = element('title');
       var meta = element('meta');
+      var plot = element('plot');
       var open = element('open');
+      var next = element('next');
       var empty = element('empty');
       var item = null;
+      var others = [];
       var target = 'item';
       var metadata = '';
+      var artKind = '';
 
+      function targetOf(entry) { return entry.type === 'person' || entry.mediaType === 'person' ? 'person' : 'item'; }
+
+      // 按实际宽高比和宽度分档重排，不按平台名判断：Mac 窗口和 iPad 分屏会改变宽度。
       function resize() {
         var layout = widget.layout;
         if (!layout) return;
-        var compact = layout.height < 155;
-        var inset = compact ? 12 : Math.max(16, Math.min(36, layout.width * 0.05));
-        element('feature').style.height = layout.height + 'px';
-        info.style.left = info.style.right = info.style.bottom = inset + 'px';
-        title.style.fontSize = (compact ? 20 : Math.max(24, Math.min(50, layout.width * 0.075))) + 'px';
+        var width = layout.width, height = layout.height;
+        var compact = height < 155;
+        // 宽幅还要有足够高度放下两行标题、元信息和按钮；不够时退回单行底部信息条。
+        var wide = !compact && width / height >= 1.6 && width >= 640 && height >= 260;
+        // 横向画幅里只有竖海报时一律独立成框，不看高度：矮卡也不能把 2:3 海报 cover 成一条横缝。
+        var framed = width / height >= 1.6 && artKind === 'poster';
+        feature.className = 'feature' + (wide ? ' wide' : '') + (framed ? ' poster' : '');
+        feature.style.height = height + 'px';
+        var inset = compact ? 12 : wide ? clamp(width * 0.04, 28, 56) : clamp(width * 0.05, 16, 36);
+        var posterW = framed ? Math.round((height - inset * 2) * 2 / 3) : 0;
+        art.style.top = art.style.left = framed ? inset + 'px' : '0';
+        art.style.width = framed ? posterW + 'px' : '100%';
+        art.style.height = framed ? (height - inset * 2) + 'px' : '100%';
+        info.style.left = (framed ? inset + posterW + (wide ? 28 : 16) : inset) + 'px';
+        info.style.bottom = inset + 'px';
+        info.style.right = wide ? 'auto' : inset + 'px';
+        // 宽幅时信息栏限宽，正文保持易读行长；字号分档封顶，不随宽度线性放大。
+        info.style.width = wide ? clamp(width * 0.42, 340, 520) + 'px' : 'auto';
+        title.style.fontSize = (compact ? 20 : wide ? clamp(height * 0.11, 36, 52) : clamp(width * 0.075, 24, 44)) + 'px';
         meta.style.display = !compact && metadata ? 'block' : 'none';
-        open.style.marginTop = compact ? '5px' : '13px';
-        open.style.padding = compact ? '4px 8px' : '8px 14px';
+        // 简介按剩余高度逐级减少，放不下就不显示，保证标题不被裁掉。
+        var plotLines = !wide ? 0 : height >= 380 ? 3 : height >= 320 ? 2 : 0;
+        plot.style.display = plotLines && plot.textContent ? 'block' : 'none';
+        plot.style.maxHeight = (plotLines * 1.6 * 15) + 'px';
+        plot.style.fontSize = '15px';
+        open.style.marginTop = compact ? '5px' : wide ? '18px' : '13px';
+        open.style.padding = compact ? '4px 8px' : wide ? '10px 18px' : '8px 14px';
+        // 后续条目：可用宽度扣掉信息栏后能放几张就放几张，至少两张才显示。
+        var thumbHeight = clamp(height * 0.42, 120, 200), thumbWidth = thumbHeight * 2 / 3;
+        var room = width - inset * 2 - posterW - (framed ? 28 : 0) - parseFloat(info.style.width || 0) - 48;
+        var count = wide ? Math.min(others.length, Math.floor((room + 12) / (thumbWidth + 12)), 4) : 0;
+        next.style.display = count >= 2 ? 'flex' : 'none';
+        next.style.right = next.style.bottom = inset + 'px';
+        for (var i = 0; i < next.children.length; i++) {
+          var button = next.children[i];
+          button.style.display = i < count ? 'block' : 'none';
+          button.style.width = thumbWidth + 'px';
+          button.style.height = thumbHeight + 'px';
+        }
+      }
+
+      function renderNext() {
+        while (next.firstChild) next.removeChild(next.firstChild);
+        others.forEach(function (entry) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.setAttribute('aria-label', entry.title || '未提供标题');
+          var image = entry.posterPath || entry.detailPoster || entry.coverUrl;
+          if (image) {
+            var img = document.createElement('img');
+            img.setAttribute('src', image);
+            img.setAttribute('alt', '');
+            button.appendChild(img);
+          } else {
+            var label = document.createElement('span');
+            label.textContent = (entry.title || '未提供标题').slice(0, 40);
+            button.appendChild(label);
+          }
+          var kind = targetOf(entry), id = entry.id;
+          button.disabled = !widget.canOpen(kind, id);
+          button.addEventListener('click', function () { widget.open(kind, id).catch(function () {}); });
+          next.appendChild(button);
+        });
       }
 
       function render() {
         var content = widget.content;
-        item = content && content.items && content.items[0];
+        var items = content && content.items ? content.items : [];
+        item = items[0] || null;
+        others = items.slice(1, 5);
         empty.style.display = item ? 'none' : 'block';
         empty.textContent = content ? '暂无内容' : '等待内容';
         info.style.display = item ? 'block' : 'none';
 
         var image = item && (item.backdropPath || item.posterPath || item.detailPoster || item.coverUrl);
+        // 宿主会渐进补图：每次 content 更新都重新判断手上的是横图还是竖海报。
+        artKind = !item ? '' : item.backdropPath ? 'backdrop' : image ? 'poster' : '';
         if (image) art.setAttribute('src', image);
         else art.removeAttribute('src');
         art.style.display = image ? 'block' : 'none';
-        if (!item) return;
+        renderNext();
+        if (!item) { resize(); return; }
 
         title.textContent = (item.title || '未提供标题').slice(0, 160);
         var parts = [];
@@ -80,7 +166,8 @@
         if (typeof item.rating === 'number') parts.push('★ ' + item.rating.toFixed(1));
         metadata = parts.join(' · ');
         meta.textContent = metadata;
-        target = item.type === 'person' || item.mediaType === 'person' ? 'person' : 'item';
+        plot.textContent = (item.description || '').slice(0, 300);
+        target = targetOf(item);
         open.textContent = '查看详情';
         open.style.display = widget.canOpen(target, item.id) ? 'inline-block' : 'none';
         resize();

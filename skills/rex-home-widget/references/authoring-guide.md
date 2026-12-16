@@ -96,16 +96,18 @@ render();
 | `coverUrl` | 可选封面 `icon:` token；名字带 Url 不代表可发网 |
 | `coverRatio` | 可选数字，来源封面比例提示 |
 | `posterPath`、`detailPoster` | 可选海报 token |
+| `cleanPosterPath` | 可选无字海报 token，由首页按模板声明提供 |
 | `backdropPath`、`backdropPaths` | 可选背景 token、背景 token 数组 |
+| `episodeImagePath` | 可选集封面 token：继续观看条目当前所看那一集的剧照。首页模板在 HTML 中声明此字段后由 Rex 按需提供；电影或缺剧照时没有此字段 |
 | `releaseDate` | 可选字符串，上映日期；不要假设所有来源格式相同 |
 | `rating` | 可选数字。缺失时隐藏 |
 | `criticRating`、`audienceRating` | 可选整数，来源提供的媒体评分 |
-| `titleLogoPath` | 可选 Logo token |
-| `watchProgress` | 可选观看进度，取值 0～1 |
+| `titleLogoPath` | 可选片名 Logo token。首页模板在 HTML 中声明此字段后由 Rex 按需提供 |
+| `watchProgress` | 可选观看进度，取值 0～1；首页仅对已开始播放的条目提供 |
 | `genreTitle`、`genreItems` | 可选分类文字；分类数组项为 `{id,title}` |
 | `peoples` | 人物数组，项为 `{id,title,avatar?,role?}` |
-| `duration`、`durationText` | 可选时长，数值单位秒；也可用来源的可读文案 |
-| `season`、`episode` | 可选数字，季/集信息 |
+| `duration`、`durationText` | 可选时长，数值单位秒；也可用来源的可读文案。首页卡片只提供 `duration`（继续观看为当前所看文件或那一集的时长），剩余时间可用 `duration * (1 - watchProgress)` 计算 |
+| `season`、`episode` | 可选数字，季/集信息；首页仅对剧集提供（继续观看为当前所看那一集） |
 | `language` | 可选字符串 |
 
 合成输入示例（仅供预览，不是 TMDB 身份样例）：
@@ -124,7 +126,15 @@ render();
 }
 ```
 
-导入首页包的宿主目前提供片名、简介、年份、类型、评分、海报和横图，部分原生对应模板会提供 Logo。评分扩展字段与观看进度依赖宿主实际提供。不递归提供 `childItems`、`episodeItems`、`relatedItems`。不提供 `videoUrl`、`previewUrl`、`link`、`trailers`、`trailerUrls`、`playerType`、`customHeaders`、`externalSubtitles`。
+导入首页包的宿主提供片名、简介、年份、类型、评分、海报和横图。需要片名 Logo 或无字海报的模板可在 HTML 的 `head` 中声明所需字段。
+
+```html
+<meta name="rex-fields" content="titleLogoPath,cleanPosterPath">
+```
+
+首页卡片进入可见范围时，Rex 会按需准备声明的图片，并通过 `onContentChanged` 更新对应条目。无字海报可用时读取 `item.cleanPosterPath`，也可以用 `item.cleanPosterPath || item.posterPath` 回退到普通海报。继续观看卡可声明 `episodeImagePath`，用 `item.episodeImagePath || item.backdropPath || item.posterPath` 依次回退到集封面、横图和海报。Logo 字段缺失时可展示片名。旧版 `cover-small` 优先显示首项已有 Logo 或模块图标，两者都缺时补取首项 Logo。
+
+评分扩展字段与观看进度依赖宿主实际提供。不递归提供 `childItems`、`episodeItems`、`relatedItems`。不提供 `videoUrl`、`previewUrl`、`link`、`trailers`、`trailerUrls`、`playerType`、`customHeaders`、`externalSubtitles`。
 
 通用协议每页最多 64 条，JSON ≤64 KiB，超限整页拒绝。当前真实模块实验室只取每页前 **24 条非 text 条目**，原生页头显示展示数/原始数；这不是所有接入场景的统一条数上限。
 
@@ -185,6 +195,73 @@ render();
 
 全宽高度使用整数逻辑点。当前宿主默认接受 96～960，再限制为可用容器高度的 85%（最少96），避免占得过高；实际以 `layout.height` 为准。横滑 item 的 `item-ratio` 为宽:高，允许 1:3～3:1，过宽时等比缩小到可用行宽。示例 `420` 配 `2:3` 得到 280×420 的 item。不能在 HTML 内横向滚动或自行抓下一页。
 
+「只做好自己声明的尺寸」指不必覆盖其他档位；同一个声明在 iPhone、iPad、Mac、TV 上的实际宽高不同，每个平台都要单独看过、单独排好。
+
+### iPad 与 Mac 大屏适配：重新构图，不是拉伸
+
+下表是同一声明在各平台工作台参考环境中得到的实际尺寸（CSS px；tvOS 为默认换算后的值）。Mac 窗口可缩放、iPad 可分屏和旋转，表中只是参考点，布局始终读 `layout`。
+
+| 声明 | iPhone | iPad | Mac | tvOS |
+| --- | --- | --- | --- | --- |
+| `card; width=x2; height=x2` | 180×180 | 240×240 | 274×274 | 192×192 |
+| `card; width=x3; height=x2` | 276×180 | 369×240 | 420×274 | 300×192 |
+| `full-width; height=420` | 372×420 | 884×420 | 1004×420（随窗口变宽） | 1100×420 |
+| `rail; height=420; item-ratio=2:3` | 280×420 | 280×420 | 280×420 | 133×199 |
+
+两类变化要分开对待：
+
+- **网格卡和横滑项基本等比**：大屏上整体变大或不变，比例不变。按 `layout.width/height` 等比安排即可，字号随卡片尺寸适度增大。
+- **全宽单卡只变宽、不变高**：手机上接近竖版（约 0.9:1），iPad 是 2.1:1，Mac 是 2.4:1 以上。手机版式拉宽后，大屏上会出现标题缩在角落、大片空图、整行文字横跨上千像素、竖海报被裁成一条等问题。**全宽单卡必须按宽高比切换成另一套版式。**
+
+全宽单卡的做法：
+
+1. **按 `layout.width / layout.height` 和 `layout.width` 分档**，不要按 `layout.platform` 分档。建议分三档：比例 < 1.2 用竖版（上图下文），1.2～1.6 用横版，≥ 1.6、宽度 ≥ 640 且高度够放标题、元信息和按钮时用宽幅。在 `onLayoutChanged` 里切换根元素 class，阈值直接用 `layout` 的实际宽高计算，比 `@media` 宽度查询更直接，也能同时判断高度。
+2. **宽幅版式要重新分区**。常见做法：左侧放信息栏，宽度约为卡宽的 40%，上限约 520px；背景图改用自左向右的渐变压暗，主体留在右侧；也可以把独立海报和信息栏左右并排。不要把手机版的底部信息条原样拉到整行宽。
+3. **多出来的空间放内容，不放留白**。宽幅时可以加上手机放不下的信息：`description` 简介 2～3 行、分类、评分、主要人物；也可以用 `content.items` 当前页的后续条目做一排小海报，每张都是可以打开对应条目的 `<button>`。能放几张由剩余宽度决定，放不下的隐藏。不要编造数据来填满空间。
+4. **按高度预算逐级取舍**。宿主可能把全宽高度压到容器高度的 85%（最低 96）。高度不够时先去掉简介、人物等次要信息，再退回单行信息条，主标题不能被裁掉。
+5. **字号和间距分档封顶**。标题不要写成 `width * 系数`，否则在 1400px 宽时会过大；按高度或档位取值，并设上限，例如宽幅标题 36～52px。正文每行最多约 40 个汉字。边距可以随宽度增加，但同样要设上限。
+6. **选对图片**。宽幅用 `backdropPath`，用 `object-position` 让主体避开信息栏；只有竖海报时，只要画框是横向的（宽高比 ≥ 1.6，包括被压矮的卡），就改为「海报 + 信息栏」并排，或用 `background-blur` 铺底，不要把 2:3 海报 cover 进 2.4:1 的画框。宿主会渐进补图，每次 content 更新都要按手上实际的图片类型重新选择构图。
+7. **不要用这些写法冒充适配**：`transform: scale` 放大整张卡、固定像素宽度的内容区居中后两侧留空、所有尺寸只按同一个系数线性放大。
+
+[全宽单卡示例](../assets/full-width.html)按以上规则实现了竖版和宽幅两套布局，宽幅时显示简介和后续条目。交付前在工作台分别看 iPhone、iPad、Mac 三栏，确认宽幅版式确实切换了，而不只是同一个版式变宽。
+
+### tvOS 首页 HTML 适配规范
+
+现有模板只要声明 `rex-widget` 即可使用电视布局。宿主用模板类型分配外框，用作者声明的横滑项宽高比选择电视尺寸。下表使用 1920 × 1080 电视首页的布局点。
+
+| 模板 | tvOS 外框 |
+| --- | --- |
+| 网格卡 `card` | 使用电视网格，单格 139 pt，间距 40 pt，保留声明的行列跨度 |
+| 整行卡 `full-width` | 占满可用行宽，作者高度乘以电视与手机参考网格的倍率 139/84，再应用高度上限 |
+| 横滑项 `rail` | 宽高比 ≤ 1 用内置海报宽 220 pt，1 < 宽高比 ≤ 2 用内置横图宽 360 pt，宽高比 > 2 用电视三格宽 497 pt。高度由声明比例推导，受行宽及高度上限约束 |
+| 旧版具名内置类型 | 使用对应原生模块的电视版式 |
+
+**内容和焦点共用坐标。** 自定义模板里的 CSS 像素默认按 139/84（约 1.65）电视点呈现。固定字号、内边距、作者圆角、图片和按钮一起缩放。极小布局会降低倍率以保留最短 50 CSS 像素的可用边。模板读取的 `layout.width`、`height`、容器和圆角已经换算到同一 CSS 坐标系，按这些值排版即可。横滑用 HTML 实例各自的宽高比，不需要识别海报内容或模板名称。
+
+每个可操作目标对应一个按钮。独立海报、图文组合和多按钮卡沿用各自的焦点行为。图下标题与海报分别排版，独立操作的热区跟随同一坐标换算。按钮形状由模板指定。
+
+多按钮卡按实际内容宽度分配按钮空间。待看、收藏同排时，为两个按钮留出完整文字及内边距，并核对「已收藏」等较长状态。空间不足时允许换行并预留高度。避免在固定单行上使用 `overflow: hidden` 裁掉可操作按钮。海报下的标题若绘制在模板自己的底板上，宿主将文字保留在原位，避免焦点动画把底板一同带起。
+
+**tvOS 首页有两处忽略 HTML 的 `border-radius`，由 App 统一决定。**
+
+| 场景 | App 使用的圆角 | 模板作者如何排版 |
+| --- | --- | --- |
+| 全宽模块里的图片背景（`full-width`、`rail` 及对应具名模块） | 主图画框跟随内置海报，当前基准为 12 pt。单操作海报在未获焦和获焦时共用原生图片视图。 | 将海报或横图、排名、渐变遮罩及片名 Logo 放进同一画框。将 `data-rex-artwork` 写在缺图时仍可见的画框上。加载中、永久缺图、图片补齐共用该画框，渐变底色和图内文字也随画框裁切。图下标题放在框外。 |
+| section 中的非全宽卡片（`type=card` 及对应具名网格卡） | 有整卡底板、描边或玻璃材质时，外框跟随内置网格卡，当前为 20 pt。透明卡不裁外框。 | 需要底板时用根容器铺满宿主给出的宽高。卡片内的头像、按钮、标签和局部配图可分别指定自己的圆角。 |
+
+两种数值均为电视布局点。宿主负责 CSS 坐标换算，作者可直接省略上述两处外框的圆角声明。
+全宽主图的描边可写在画框上，或放在画框内与其边界重合的 `pointer-events: none` 装饰层上。宿主为同一画框和描边使用同一个圆角。
+
+```html
+<div class="poster" data-rex-artwork>
+  <img id="cover" alt="">
+  <span id="rank"></span>
+</div>
+<p id="title"></p>
+```
+
+**已手工设计的电视横滑项**可以保留 `<meta name="rex-tv-size" content="poster">` 或 `x1` 至 `x4`。有效声明使用指定电视宽度，卡内 1 CSS 像素对应 1 电视点，便于直接按电视尺寸作图。缺省、未知、重复声明使用上表默认规则。其他平台沿用原有高度和网格。
+
 常用 `RexWidget.layout` 字段：
 
 ```text
@@ -192,10 +269,18 @@ module.id           card / full-width / rail
 platform            目标平台
 width, height       当前 HTML 实例的实际逻辑宽高
 fontScale           字号倍率
-cornerRadius        App 指定的外框圆角，只读
+cornerRadius        宿主的原生材质圆角参考值，只读
+artworkCornerRadius 宿主海报或横图圆角，已换算到当前 CSS 坐标，只读
+index               当前卡片在分区中的位置，从 0 开始
 ```
 
-横滑的 width/height 是单个 item，整行宽度由宿主承担。单卡直接按 width/height 安排内部元素。逻辑 CSS px 对应宿主 pt，不乘 DPR；字号倍率只应用一次。监听 onLayoutChanged，不只在加载时读取尺寸。卡片外框由 App 裁切，不自行覆盖外框圆角。
+横滑的 width/height 是单个 item，整行宽度由宿主承担。单卡直接按 width/height 安排内部元素。在 iOS、iPadOS、macOS 及显式声明 `rex-tv-size` 的 tvOS 模板中，1 CSS px 对应 1 宿主 pt（不乘 DPR）；默认 tvOS 自定义模板按 `139/84` 统一换算到电视点，`layout` 里的宽高与圆角均已换算到同一 CSS 坐标；字号倍率只应用一次。监听 onLayoutChanged，不只在加载时读取尺寸。
+
+透明背景的模板不裁整卡圆角，不用为避开圆角额外加高或留白。`rail` 的 `item-ratio` 按单项实际宽高填写：纯海报用图片比例，有图下文字时把文字和间距也算进高度。`layout.cornerRadius` 是参考值，不是必须预留的内边距。
+
+iOS、iPadOS 和 macOS 的横滑项和全宽单卡中，App 统一绘制独立海报或横图的 12 pt 圆角。图片缩进、叠小标签或在图下展示片名也沿用该规则。带整卡底板、描边或玻璃材质时，App 负责卡片的外轮廓，卡内元素用模板自己的 CSS。全宽与横滑实例通过 `artworkCornerRadius` 取得宿主圆角参考值，玻璃卡片省略该字段。网页预览按模板 CSS 展示，App 内的模板预览会应用宿主圆角。
+
+[剧集 Top 10](../assets/top-10-rail.html) 用 `layout.index + 1` 显示名次，并用 `background-clip: text` 填充渐变。每张卡从 `content.items[0]` 读取自己的作品。旧客户端缺少 `index` 时隐藏名次。
 
 旧17种原生模板 ID 仅为兼容旧实验资源保留，不作为新作者入口；完整旧推荐卡 [showcase.html](../assets/showcase.html) 继续使用 poster-collage。新声明需包含对应尺寸协议的客户端。浏览器预览不代表原生校验、排版、TV 焦点或性能已验收。
 
@@ -218,7 +303,7 @@ cornerRadius        App 指定的外框圆角，只读
 <meta name="rex-widget" content="type=card; width=x2; height=x2; background=glass">
 ```
 
-- `background=glass` 是标准玻璃，`clear-glass` 更通透。玻璃的形状就是 App 统一的卡片圆角，作者不能指定。
+- `background=glass` 是标准玻璃，`clear-glass` 更通透。玻璃底板采用 `layout.cornerRadius`，上层 HTML 自行定义形状。
 - 卡片位图本身透明，**不要给 html/body 或最外层容器铺不透明底色**，否则玻璃被盖住。需要压暗时用半透明渐变。
 - 材质由宿主绘制：iOS/tvOS 26 是 Liquid Glass，更早系统是模糊材质，「减弱视觉效果」时是平涂；明暗跟随宿主主题。它不占 heavy/backdrop 预算，但只采样卡片后面的首页，不采样卡片里的 HTML。
 - 网页工作台用同一张首页底图与 CSS 近似展示两种玻璃的区别。系统原生材质的观感请在 App 里查看。
@@ -377,7 +462,8 @@ Debug 局域网实时预览使用一张临时卡片，关闭即结束。需要�
 | 首次 content 为 null，随后送达 | 有中性加载/空态，数据到达自动显示 |
 | 空页、缺图、缺评分、超长标题 | 不串旧图、不编造数据、不溢出 |
 | 替换/重排/移除选中项 | 目标按原始 id 绑定，无旧条目或错误导航残留 |
-| 声明支持的尺寸、平台和字号变化 | 布局清楚、不裁掉主标题；不要求覆盖所有尺寸 |
+| 声明支持的尺寸、平台和字号变化 | 布局清楚、不裁掉主标题；不要求覆盖所有尺寸档位 |
+| iPad / Mac 全宽单卡、Mac 拉宽窗口 | 切到宽幅版式：信息栏限宽、空间用于内容，没有大片空图或整行长文字 |
 | iOS 首张点击、滚离再返回 | 有授权动作时，首次和回看都响应 |
 | Mac 点击、窗口缩放、跨屏 | 命中与视觉一致，尺寸更新正确 |
 | TV 方向键/确认 | 焦点可见、按钮可达、动作发生一次 |

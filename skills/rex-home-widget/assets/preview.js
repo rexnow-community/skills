@@ -30,7 +30,11 @@
   function layout() {
     const value = declaration && RexWidgetTemplate.resolve(declaration, catalog, el('platform').value);
     if (!value) throw new Error('请先载入声明了类型的 HTML。');
-    return JSON.parse(JSON.stringify(value));
+    const viewport = RexWidgetTemplate.authorViewport(value);
+    frame.style.width = viewport.width + 'px';
+    frame.style.height = viewport.height + 'px';
+    frame.style.zoom = String(RexWidgetTemplate.contentScale(value));
+    return {...viewport, index: 0};
   }
   function content() {
     const value = JSON.parse(el('content').value);
@@ -86,7 +90,7 @@
     const report = message => parent.postMessage({channel: config.channel, kind: 'status', message}, '*');
     let markPage = null, markSignature = null, navigationValid = true, markActivation = false;
     const markStates = new Map(), markPending = new Set();
-    const markSignatureOf = page => JSON.stringify((page?.items || []).map(({posterPath, backdropPath, titleLogoPath, ...item}) => item), (_, value) =>
+    const markSignatureOf = page => JSON.stringify((page?.items || []).map(({posterPath, cleanPosterPath, backdropPath, titleLogoPath, episodeImagePath, ...item}) => item), (_, value) =>
       value && typeof value === 'object' && !Array.isArray(value)
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
     function setMarkPage(page) {
@@ -198,14 +202,13 @@
     channel = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     frame.width = String(geometry.width);
     frame.height = String(geometry.height);
-    frame.style.borderRadius = (geometry.cornerRadius || 0) + 'px';  // App 统一圆角裁切卡片
     const config = JSON.stringify({channel, layout: geometry, cover})
       .replace(/</g, String.fromCharCode(92) + 'u003c');
     const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
       "img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; " +
       "object-src 'none'; base-uri 'none'; form-action 'none'";
     // Author source lives only inside srcdoc, never inside the parent document.
-    frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+    frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="' +
       policy + '"><script>(' + bootstrap.toString() + ')(' + config + ',' + navigationAction.toString() + ',' + navigationTarget.toString() + ');</script>' + authorHTML;
     status('正在加载；首次 content=null，随后异步送达。');
   }
@@ -270,7 +273,6 @@
     const value = layout();
     frame.width = String(value.width);
     frame.height = String(value.height);
-    frame.style.borderRadius = (value.cornerRadius || 0) + 'px';
     send('layout', value);
     status(ready ? '尺寸已更新，未重建 iframe。' : '尺寸已准备，请选择 HTML。');
   }));

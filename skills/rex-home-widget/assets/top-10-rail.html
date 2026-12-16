@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="rex-widget" content="type=rail; height=276; item-ratio=2:3">
+<meta name="rex-fields" content="cleanPosterPath,titleLogoPath">
+<meta name="rex-preview" content="ranked-series">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px system-ui; color: #fff; }
+.card { position: relative; width: 100%; height: 276px; overflow: hidden; background: #172332; }
+.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, #060b184d, transparent 31%, transparent 49%, #080e19d9 89%, #080e19 100%); }
+.rank { position: absolute; top: 10px; left: 14px; display: inline-block; padding-right: 2px;
+  font-size: 43px; font-weight: 800; line-height: 1.12; color: #f9fbff; }
+.rank.gradient { background: linear-gradient(166deg, #fff 23%, #dae7ff 53%, #a4bce766 94%); background-clip: text; color: transparent; }
+.details { position: absolute; left: 14px; right: 14px; bottom: 16px; }
+.title { overflow: hidden; max-height: 2.3em; margin: 0; font-size: 20px; font-weight: 750; line-height: 1.12; }
+.logo { width: 100%; height: 43px; object-fit: contain; object-position: left bottom; }
+.genre { overflow: hidden; margin: 6px 0 0; font-size: 12px; line-height: 1.2; color: #d5dfec; white-space: nowrap; text-overflow: ellipsis; }
+.status { position: absolute; left: 14px; right: 14px; bottom: 16px; color: #d5dfec; }
+.open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.open:focus { outline: 3px solid #d9e8ff; outline-offset: -4px; }
+.open:disabled { cursor: default; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="card" id="card" data-rex-artwork>
+  <img class="poster" id="poster" alt="" hidden>
+  <div class="shade"></div>
+  <span class="rank" id="rank" hidden></span>
+  <div class="details" id="details" hidden>
+    <img class="logo" id="logo" alt="" hidden>
+    <h1 class="title" id="title"></h1>
+    <p class="genre" id="genre"></p>
+  </div>
+  <p class="status" id="status">等待片单</p>
+  <button class="open" id="open" type="button" aria-label="打开详情" disabled></button>
+</div>
+<script>
+(function () {
+  const api = window.RexWidget;
+  if (!api) {
+    document.getElementById('status').textContent = '请在 Rex 卡片工作台预览';
+    return;
+  }
+  const el = id => document.getElementById(id);
+  const rank = el('rank'), button = el('open');
+  if (typeof CSS !== 'undefined' && CSS.supports('background-clip', 'text')) rank.classList.add('gradient');
+  let selected, index;
+  function image(node, token) {
+    node.hidden = !token;
+    if (token) {
+      if (node.getAttribute('src') !== token) node.setAttribute('src', token);
+    } else {
+      node.removeAttribute('src');
+    }
+  }
+  function renderRank() {
+    rank.hidden = !selected || !Number.isInteger(index) || index < 0;
+    rank.textContent = rank.hidden ? '' : String(index + 1);
+  }
+  function render() {
+    const content = api.content;
+    selected = content?.items[0];
+    const title = selected?.title || '未提供片名';
+    const previewPoster = /^icon:app\.clean-poster\.\d+$/.test(selected?.posterPath || '') ? selected.posterPath : null;
+    image(el('poster'), selected?.cleanPosterPath || previewPoster);
+    image(el('logo'), selected?.titleLogoPath);
+    el('logo').alt = selected?.titleLogoPath ? title : '';
+    el('title').hidden = !!selected?.titleLogoPath;
+    el('title').textContent = title;
+    el('genre').textContent = selected?.genreItems?.[0]?.title || selected?.genreTitle?.split(' · ')[0] || '';
+    el('details').hidden = !selected;
+    el('status').hidden = !!selected;
+    el('status').textContent = content ? '暂无条目' : '等待片单';
+    button.disabled = !selected || !api.canOpen('item', selected.id);
+    button.setAttribute('aria-label', selected ? '打开《' + title + '》' : '打开详情');
+    renderRank();
+  }
+  function resize() {
+    const layout = api.layout;
+    index = layout?.index;
+    if (layout) {
+      el('card').style.height = layout.height + 'px';
+      rank.style.fontSize = Math.min(46, layout.width * .235) + 'px';
+      el('title').style.fontSize = Math.min(22, layout.width * .115) + 'px';
+    }
+    renderRank();
+  }
+  button.addEventListener('click', () => {
+    if (!selected || button.disabled) return;
+    api.open('item', selected.id).catch(() => {});
+  });
+  api.onContentChanged(render);
+  api.onLayoutChanged(resize);
+  resize();
+  render();
+})();
+</script>
+</body>
+</html>

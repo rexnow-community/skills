@@ -14,7 +14,7 @@
 .empty{position:absolute;left:22px;right:22px;top:22px;font-size:14px;color:#b9bec9}.notice{font-size:11px;color:#d3d6df;margin-top:8px}
 /* rex-author-style */
 </style></head><body>
-<div class="poster" id="card"><img class="art" id="image0" alt=""><div class="shade"></div><div class="info" id="info"><p class="label" id="label">REX · 精选</p><h1 class="title" id="title"></h1><p class="meta" id="meta"></p><div class="notice" id="notice"></div></div><div class="empty" id="empty">等待内容</div><button class="open" id="open" disabled aria-label="打开详情"></button></div>
+<div class="poster" id="card" data-rex-artwork><img class="art" id="image0" alt=""><div class="shade"></div><div class="info" id="info"><p class="label" id="label">REX · 精选</p><h1 class="title" id="title"></h1><p class="meta" id="meta"></p><div class="notice" id="notice"></div></div><div class="empty" id="empty">等待内容</div><button class="open" id="open" disabled aria-label="打开详情"></button></div>
 <script>
 (function(){
   var api=window.RexWidget, selected=null;
@@ -41,6 +41,7 @@
   function resize(){
     var l=api.layout || {width:280,height:420,fontScale:1};
     var scale=Math.min(l.fontScale || 1,1.5), pad=Math.max(12,Math.min(26,l.width*.08));
+    el('card').style.borderRadius=l.platform==='tvos'?(l.artworkCornerRadius || l.cornerRadius)+'px':'';
     el('card').style.height=l.height+'px';
     el('info').style.left=el('info').style.right=pad+'px';el('info').style.bottom=pad+'px';
     el('title').style.fontSize=Math.min(l.height*.09,Math.max(18,l.width*.09))*scale+'px';
