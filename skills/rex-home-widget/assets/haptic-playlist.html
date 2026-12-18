@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="rex-widget" content="type=full-width; height=380">
+<title>触感与添加到列表示例</title>
+<!-- 全宽单卡示例：data-rex-playlist 打开详情页同款「添加到…」菜单，inList 跟随 ✓ 状态；下方按钮逐一演示 RexWidget.haptic。 -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px -apple-system, system-ui, sans-serif; color: #fff; }
+h1, p { margin: 0; }
+.feature { position: relative; height: 380px; overflow: hidden; background: #15171c; }
+.art, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.art { display: none; object-fit: cover; object-position: center 30%; }
+.shade { background: linear-gradient(180deg, transparent 10%, #0b0d12aa 42%, #0b0d12 78%); }
+.wide .shade { background: linear-gradient(90deg, #0b0d12f2 0%, #0b0d12d9 36%, #0b0d1240 66%, transparent 86%); }
+.poster .shade { display: none; }
+.poster .art { border-radius: 10px; }
+.panel { position: absolute; }
+h1 { font-size: 22px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { margin-top: 5px; color: #ffffffa6; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; gap: 6px; }
+.actions { margin-top: 12px; gap: 8px; }
+.section { margin-top: 14px; color: #ffffff80; font-size: 11px; font-weight: 600; }
+.chips { margin-top: 6px; }
+button { border: 0; padding: 0; margin: 0; font: inherit; color: #fff; cursor: pointer; }
+button:focus { outline: 2px solid #fff; outline-offset: 2px; }
+.add { height: 36px; padding: 0 16px; border-radius: 18px; background: #fff; color: #111; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.add:active { background: #dcdcdc; }
+.round { width: 36px; height: 36px; border-radius: 18px; background: #ffffff29; font-size: 18px; line-height: 36px; text-align: center; }
+.chip { height: 30px; padding: 0 12px; border-radius: 15px; background: #ffffff24; font-size: 13px; white-space: nowrap; }
+.round:active, .chip:active { background: #ffffff4d; }
+button:disabled, button:disabled:active { background: #ffffff14; color: #ffffff59; cursor: default; }
+.add:disabled, .add:disabled:active { background: #ffffff38; color: #ffffff8c; }
+.status { margin-top: 10px; min-height: 16px; color: #ffffffcc; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty { position: absolute; left: 20px; top: 20px; color: #ffffff99; }
+</style>
+</head>
+<body>
+<div class="feature" id="feature" data-rex-artwork>
+  <img class="art" id="art" alt="">
+  <div class="shade"></div>
+  <div class="panel" id="panel">
+    <h1 id="title"></h1>
+    <p class="meta" id="meta"></p>
+    <div class="row actions">
+      <button class="add" id="add" type="button" aria-label="添加到列表">添加到…</button>
+      <button class="round" id="prev" type="button" aria-label="上一部">‹</button>
+      <button class="round" id="next" type="button" aria-label="下一部">›</button>
+    </div>
+    <p class="section">触感 · 冲击 / 通知 / 选择</p>
+    <div class="row chips">
+      <button class="chip" type="button" data-k="impact" data-s="light">轻</button>
+      <button class="chip" type="button" data-k="impact" data-s="medium">中</button>
+      <button class="chip" type="button" data-k="impact" data-s="heavy">重</button>
+      <button class="chip" type="button" data-k="impact" data-s="rigid">硬</button>
+      <button class="chip" type="button" data-k="impact" data-s="soft">软</button>
+    </div>
+    <div class="row chips">
+      <button class="chip" type="button" data-k="notification" data-s="success">成功</button>
+      <button class="chip" type="button" data-k="notification" data-s="warning">警告</button>
+      <button class="chip" type="button" data-k="notification" data-s="error">错误</button>
+      <button class="chip" type="button" data-k="selection">选择</button>
+      <button class="chip" type="button" id="burst" aria-label="连发 8 次，演示触感限流">连震×8</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+  <p class="empty" id="empty">等待内容</p>
+</div>
+<script>
+(function () {
+  var api = window.RexWidget;
+  if (!api) return;
+  function el(id) { return document.getElementById(id); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  var feature = el('feature'), art = el('art'), panel = el('panel'), title = el('title'), meta = el('meta');
+  var add = el('add'), prev = el('prev'), next = el('next'), status = el('status'), empty = el('empty');
+  var hasHaptic = typeof api.haptic === 'function';
+  var hasList = typeof api.canAddToList === 'function' && typeof api.inList === 'function';
+  var currentID = null, artKind = '', statusTimer = null;
+
+  function say(text, sticky) {
+    status.textContent = text;
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = sticky ? null : setTimeout(function () { statusTimer = null; status.textContent = ''; }, 4000);
+  }
+  function items() {
+    var c = api.content;
+    return c && c.items ? c.items.filter(function (i) { return i && i.type !== 'text' && i.type !== 'person' && i.mediaType !== 'person'; }) : [];
+  }
+  function current() {
+    var list = items();
+    if (!list.length) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === currentID) return list[i];
+    currentID = list[0].id;
+    return list[0];
+  }
+
+  // 按实际宽高分档：窄卡信息压在底部，宽卡左侧信息栏、右侧露出横图。
+  function resize() {
+    var layout = api.layout;
+    if (!layout) return;
+    var w = layout.width, h = layout.height;
+    var wide = w / h >= 1.6 && w >= 640;
+    var framed = wide && artKind === 'poster';
+    feature.className = 'feature' + (wide ? ' wide' : '') + (framed ? ' poster' : '');
+    feature.style.height = h + 'px';
+    var inset = wide ? clamp(w * 0.035, 24, 44) : 16;
+    var posterW = framed ? Math.round((h - inset * 2) * 2 / 3) : 0;
+    art.style.top = framed ? inset + 'px' : '0';
+    art.style.left = framed ? 'auto' : '0';
+    art.style.right = framed ? inset + 'px' : 'auto';
+    art.style.width = framed ? posterW + 'px' : '100%';
+    art.style.height = framed ? (h - inset * 2) + 'px' : '100%';
+    panel.style.left = inset + 'px';
+    panel.style.bottom = (inset - 4) + 'px';
+    panel.style.width = (wide ? clamp(w * 0.44, 340, 460) : w - inset * 2) + 'px';
+    title.style.fontSize = (wide ? 28 : 22) + 'px';
+  }
+
+  function render() {
+    var list = items(), item = current();
+    empty.style.display = item ? 'none' : 'block';
+    empty.textContent = api.content ? '暂无内容' : '等待内容';
+    panel.style.display = item ? 'block' : 'none';
+    var image = item && (item.backdropPath || (item.backdropPaths || [])[0] || item.posterPath || item.detailPoster || item.coverUrl);
+    artKind = !image ? '' : (item.backdropPath || (item.backdropPaths || [])[0]) ? 'backdrop' : 'poster';
+    if (image) art.setAttribute('src', image); else art.removeAttribute('src');
+    art.style.display = image ? 'block' : 'none';
+    if (item) {
+      var position = 0;
+      for (var i = 0; i < list.length; i++) if (list[i].id === item.id) position = i;
+      title.textContent = (item.title || '未提供标题').slice(0, 120);
+      var parts = [(position + 1) + ' / ' + list.length];
+      if (item.releaseDate) parts.push(String(item.releaseDate).slice(0, 4));
+      parts.push('id ' + String(item.id).slice(0, 40));
+      meta.textContent = parts.join(' · ');
+    }
+    prev.disabled = next.disabled = list.length < 2;
+    var can = !!(item && hasList && api.canAddToList(item.id));
+    // 声明式：点击由 App 弹出与详情页相同的原生菜单，HTML 不收到 click。
+    if (can) add.setAttribute('data-rex-playlist', item.id); else add.removeAttribute('data-rex-playlist');
+    add.disabled = !can;
+    var included = can ? api.inList(item.id) : null;
+    add.textContent = included === true ? '✓ 已添加' : '添加到…';
+    var chips = document.querySelectorAll('.chip');
+    for (var c = 0; c < chips.length; c++) chips[c].disabled = !hasHaptic;
+    if (!hasHaptic || !hasList) say('此版本 App 不支持' + (!hasHaptic && !hasList ? '震动和添加列表' : !hasHaptic ? '震动' : '添加列表'), true);
+    else if (item && !api.canAddToList(item.id) && !status.textContent) say('当前条目不能加入播放列表', true);
+    resize();
+  }
+
+  function haptic(kind, style) {
+    if (!hasHaptic) return;
+    try { if (style) api.haptic(kind, style); else api.haptic(kind); } catch (e) {}
+  }
+  function step(delta) {
+    var list = items(), item = current();
+    if (list.length < 2 || !item) return;
+    var index = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].id === item.id) index = i;
+    currentID = list[(index + delta + list.length) % list.length].id;
+    status.textContent = '';
+    render();
+    haptic('selection');
+  }
+  prev.addEventListener('click', function () { step(-1); });
+  next.addEventListener('click', function () { step(1); });
+
+  var buttons = document.querySelectorAll('.chip[data-k]');
+  for (var b = 0; b < buttons.length; b++) {
+    buttons[b].addEventListener('click', function (event) {
+      var t = event.currentTarget, kind = t.getAttribute('data-k'), style = t.getAttribute('data-s');
+      try {
+        if (style) api.haptic(kind, style); else api.haptic(kind);
+        say('已发出 ' + kind + (style ? ' · ' + style : ''));
+      } catch (e) { say('调用失败：' + (e && e.message ? e.message : e)); }
+    });
+  }
+  el('burst').addEventListener('click', function () {
+    var n = 0;
+    for (var k = 0; k < 8; k++) { try { api.haptic('impact', 'rigid'); n++; } catch (e) {} }
+    say('连发 ' + n + ' 次，预期只震约 5 次');
+  });
+
+  var lastIncluded = {};
+  function listChanged() {
+    var item = current();
+    if (item && hasList) {
+      var now = api.inList(item.id), before = lastIncluded[item.id];
+      if (before !== undefined && now !== null && now !== before) say(now ? '「' + (item.title || item.id) + '」已在列表中' : '已从列表移除');
+      lastIncluded[item.id] = now;
+    }
+    render();
+  }
+  if (hasList) api.onListChanged(listChanged);
+
+  api.onContentChanged(render);
+  api.onLayoutChanged(resize);
+  resize();
+  render();
+})();
+</script>
+</body>
+</html>

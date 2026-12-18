@@ -427,6 +427,8 @@ renderPlaylist();
 </script>
 ```
 
+[触感与添加到列表示例](../assets/haptic-playlist.html)是一张完整的全宽单卡：「添加到…」按钮跟随当前条目，下方按钮逐一演示各类触感和限流。也可以导入[示例首页包](https://assets.rexnow.tv/home-examples/haptic-playlist-3d376fe9/Rex-HTML-Haptic-Playlist.rex)，用真实数据在 App 里试。
+
 ## 性能与硬限制
 
 | 项目 | 当前边界 |

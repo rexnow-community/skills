@@ -3,11 +3,11 @@
   "skills": {
     "rex-home-widget": {
       "url": "https://rexnow.tv/widgets/downloads/rex-home-widget-author-kit.zip",
-      "contentSha256": "4d0026b489ce780dbf9fee9f03b9deed9b44a353bde041091e0a8013bc4110c2",
-      "zipSha256": "0deb333a98f26589532b2c8075874738a2d0b73153264ee24ca6b3afe5419ada",
-      "etag": "\"6b251e9e-ebd6\"",
-      "lastModified": "Fri, 18 Dec 2026 11:53:02 GMT",
-      "fileCount": 17
+      "contentSha256": "c0b550dc09df2eb229acc5055fc63deb89cd0feaa7ca692319d9f87b92f01455",
+      "zipSha256": "5ab91563a94f09e2bbe2b30f1c471cfdd510d73076f6ac0f1519bc3b6f850a3a",
+      "etag": "\"6b252042-fbad\"",
+      "lastModified": "Fri, 18 Dec 2026 12:00:02 GMT",
+      "fileCount": 18
     },
     "rex-modules": {
       "url": "https://modules.rexnow.app/skill/rex-modules.zip",
