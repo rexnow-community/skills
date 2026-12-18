@@ -5,10 +5,10 @@
   const frame = el('preview');
   const bytes = text => new TextEncoder().encode(text).length;
   const fixture = {items: [
-    {id: 'preview:one', type: 'preview', title: '合成样本 · 长标题与封面',
+    {id: 'preview:one', type: 'preview', mediaType: 'movie', title: '合成样本 · 长标题与封面',
       posterPath: 'icon:preview.cover', genreTitle: '合成分类',
       description: '这不是影片资料。用于检查内容异步送达、逻辑尺寸变化、换行和留白。'},
-    {id: 'preview:two', type: 'preview', title: '合成样本 · 无图无评分',
+    {id: 'preview:two', type: 'preview', mediaType: 'tv', title: '合成样本 · 无图无评分',
       description: '此条故意不提供封面和评分，不应自动复制上一条的图或分数。'}
   ]};
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360">' +
@@ -114,13 +114,90 @@
       markPending.add(key);
       return Promise.resolve().then(() => {
         if (!canMark(kind, id)) throw new Error('mark target unavailable');
+        const before = inList(id);
         const value = marks(id); value[kind] = !value[kind]; markStates.set(id, value);
         notify('marks');
+        if (before !== inList(id)) for (const handler of listListeners) handler();
         return value[kind];
       }).finally(() => markPending.delete(key));
     }
+    const playlist = new Set(), listListeners = new Set();
+    let feedback;
+    function showFeedback(message) {
+      if (feedback) feedback.remove();
+      const label = document.createElement('div');
+      feedback = label;
+      label.textContent = message;
+      label.style.cssText = 'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#111e;color:white;padding:5px 10px;border-radius:12px;font:12px system-ui;white-space:nowrap';
+      (document.body || document.documentElement).appendChild(label);
+      setTimeout(() => label.remove(), 900);
+    }
+    function haptic(kind, style) {
+      if (!(kind === 'impact' && arguments.length === 2 && ['light', 'medium', 'heavy', 'rigid', 'soft'].includes(style)) &&
+          !(kind === 'notification' && arguments.length === 2 && ['success', 'warning', 'error'].includes(style)) &&
+          !(kind === 'selection' && arguments.length === 1)) throw new TypeError('Invalid haptic arguments');
+      showFeedback('模拟触感 · ' + (style || kind));
+    }
+    function canAddToList(id) {
+      if (config.allowActions === false || !navigationValid || typeof id !== 'string' || !id.trim()) return false;
+      const items = (markPage?.items || []).filter(item => item.id === id);
+      return items.length === 1 && !['text', 'person'].includes(items[0].type) && items[0].mediaType !== 'person';
+    }
+    function showsWatchlist(id) {
+      const item = markPage?.items?.find(item => item.id === id);
+      return ['movie', 'tv', 'series', 'episode', 'video', 'musicvideo'].includes(String(item?.mediaType || item?.type).toLowerCase())
+        && window.RexWidget.canMark('watchlist', id);
+    }
+    function inList(id) {
+      if (!canAddToList(id)) return null;
+      return playlist.has(id) || (showsWatchlist(id) && !!window.RexWidget.marks(id)?.watchlist);
+    }
+    function togglePlaylist(id) {
+      const before = inList(id);
+      if (playlist.has(id)) playlist.delete(id);
+      else playlist.add(id);
+      showFeedback(playlist.has(id) ? '模拟加入播放列表' : '模拟移出播放列表');
+      if (before !== inList(id)) for (const handler of listListeners) handler();
+    }
+    function showDestinations(id) {
+      if (!showsWatchlist(id)) { togglePlaylist(id); return; }
+      const menu = document.createElement('dialog');
+      menu.style.cssText = 'position:fixed;inset:0;margin:auto;padding:4px;border:0;border-radius:12px;background:Canvas;color:CanvasText;max-height:90vh;overflow:auto';
+      menu.setAttribute('aria-label', '添加到…');
+      menu.addEventListener('close', () => menu.remove());
+      menu.addEventListener('click', event => { if (event.target === menu) menu.close(); });
+      function option(title, checked, action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = (checked ? '✓ ' : '　') + title;
+        button.style.cssText = 'display:block;position:static;width:100%;padding:6px 12px;text-align:left;background:transparent;color:inherit;border:0;font:14px system-ui;cursor:pointer';
+        button.addEventListener('click', event => {
+          if (!event.isTrusted) return;
+          event.stopPropagation();
+          menu.close();
+          if (canAddToList(id)) action();
+        });
+        menu.appendChild(button);
+      }
+      option('待看', window.RexWidget.marks(id)?.watchlist, () => {
+        window.RexWidget.mark('watchlist', id).then(on => showFeedback(on ? '模拟加入待看' : '模拟移出待看'), () => showFeedback('待看不可用'));
+      });
+      option('播放列表', playlist.has(id), () => togglePlaylist(id));
+      document.body.appendChild(menu);
+      menu.showModal();
+    }
+    function onListChanged(handler) { listListeners.add(handler); }
+    function offListChanged(handler) { listListeners.delete(handler); }
     document.addEventListener('click', event => {
       if (!event.isTrusted) return;
+      const button = event.target.closest?.('button[data-rex-playlist]');
+      const id = button?.getAttribute('data-rex-playlist');
+      if (button && !button.disabled && canAddToList(id)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showDestinations(id);
+        return;
+      }
       markActivation = true;
       // A native click can checkpoint microtasks between capture and target listeners.
       setTimeout(() => { markActivation = false; }, 0);
@@ -135,7 +212,7 @@
       offLayoutChanged(fn) { listeners.layout.delete(fn); },
       onStateChanged(fn) { listeners.state.add(fn); },
       offStateChanged(fn) { listeners.state.delete(fn); },
-      canMark, mark, marks,
+      haptic, canAddToList, inList, onListChanged, offListChanged, canMark, mark, marks,
       onMarksChanged(fn) { listeners.marks.add(fn); }, offMarksChanged(fn) { listeners.marks.delete(fn); },
       canOpen(target, id) { return navigationValid && !!navigationTarget(navigationAction(target, id), page); },
       open(target, id) {

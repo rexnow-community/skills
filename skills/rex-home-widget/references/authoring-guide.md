@@ -60,6 +60,9 @@ iOS、iPadOS、tvOS、macOS 都有原生运行路径；它不是 WKWebView，也
 | `onStateChanged(fn)` / `offStateChanged(fn)` | 订阅/取消状态更新 |
 | `RexWidget.canOpen(target,id?)` | 查询当前实例是否声明了该导航目标，不能代替点击时校验 |
 | `RexWidget.open(target,id?)` | 向宿主打开已绑定的作品、人物或模块列表 |
+| `RexWidget.haptic(kind, style?)` | 触发系统触感，返回 `undefined`，参数错误同步抛出 `TypeError` |
+| `RexWidget.canAddToList(id)` / `RexWidget.inList(id)` | 同步查询当前页作品能否加入播放列表，以及是否已加入任一可选目标（含影片待看） |
+| `RexWidget.onListChanged(fn)` / `RexWidget.offListChanged(fn)` | 订阅或取消订阅播放列表状态变化，回调中重新读取状态 |
 | `RexWidget.canMark(kind,id)` | kind 为 `watchlist` / `favorite`，仅查询当前页已绑定条目的能力 |
 | `RexWidget.mark(kind,id)` | 真实用户激活后切换待看 / 收藏；返回 `Promise<boolean>`，失败 reject |
 | `RexWidget.marks(id)` | `{watchlist:boolean, favorite:boolean}` 或 null；未加载不虚构 false |
@@ -321,6 +324,8 @@ iOS、iPadOS 和 macOS 的横滑项和全宽单卡中，App 统一绘制独立�
 | `open('item', item.id)` | 按当前页作品的原始 id 打开原生详情 |
 | `open('person', person.id)` | 按人物自身 id 打开人物；适用于人物条目及作品的 peoples 成员 |
 | `open('list')` | 用当前数据模块打开完整原生列表 |
+| `haptic('impact', 'light')` | 为交互提供轻触反馈 |
+| `<button data-rex-playlist="作品 id">` | 点击打开详情页同款原生「添加到…」菜单 |
 | `mark('watchlist', item.id)` | 切换当前作品的待看状态，沿用 App 的日历提示 |
 | `mark('favorite', item.id)` | 切换当前作品的收藏状态；网盘等未开放条目不可用 |
 
@@ -391,6 +396,36 @@ renderMarks();
 ```
 
 HTML 中配套使用 `<button id="favorite" aria-label="收藏">收藏</button>`，待看按钮将 kind 改为 `watchlist`。不要把 mark 的 Promise 当成持久存储；重新入场仍读取宿主 marks。
+
+### 触感与添加到播放列表
+
+`RexWidget.haptic('impact', style)` 支持 `light`、`medium`、`heavy`、`rigid`、`soft`。`RexWidget.haptic('notification', type)` 支持 `success`、`warning`、`error`。选择变化用 `RexWidget.haptic('selection')`，不传第二个参数。iOS 使用系统触感，Mac 仅支持具备触感的触控板，tvOS 静默忽略。
+
+请在按下期间或松手后 5 秒内使用。沙箱允许突发 5 次，每秒补充 10 次，超限静默丢弃。窗口外只允许短时反馈，首个调用开启 1 秒时段，没有新触摸时两次时段起点至少间隔 10 秒。网页预览只显示提示。
+
+在按钮上声明 `data-rex-playlist`，值为当前页作品的原始 `item.id`。每次切换条目都要更新属性。iOS、tvOS 和 Mac 由宿主接管有效按钮的点击，打开与详情页相同的原生菜单。支持待看的影片首项为「待看」，接着是最近列表、更多列表和新建。音频只显示播放列表选项。再次选择已勾选的目标即可移除作品。此次点击不派发 JS `click`，脚本不能主动加入或移除。无绑定、重复 id、人物和文本等无效目标按普通按钮处理，仍可收到 `click`。建议用 `canAddToList` 禁用并置灰。
+
+按钮外观完全由 HTML 决定。`inList(id)` 与详情页按钮的 ✓ 一致。加入任一播放列表或已加入菜单中的「待看」即返回 `true`，确认所有目标均未加入时返回 `false`，状态仍无法确定、不可添加或无数据库时返回 `null`。只判断待看时用 `RexWidget.marks(id)?.watchlist`。网页预览只在内存中切换状态并触发回调。下面的示例跟随卡片当前条目更新。
+
+```html
+<button id="playlist" disabled>添加到…</button>
+<script>
+const W = RexWidget;
+const button = document.getElementById('playlist');
+function renderPlaylist() {
+  const item = W.content?.items[W.state?.index ?? 0];
+  const id = item?.id ?? '';
+  button.setAttribute('data-rex-playlist', id);
+  button.disabled = !W.canAddToList(id);
+  button.textContent = W.inList(id) === true ? '✓ 已添加' : '添加到…';
+}
+W.onContentChanged(renderPlaylist);
+W.onStateChanged(renderPlaylist);
+W.onListChanged(renderPlaylist);
+renderPlaylist();
+// 不再使用按钮时调用 W.offListChanged(renderPlaylist)。
+</script>
+```
 
 ## 性能与硬限制
 
