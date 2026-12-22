@@ -107,10 +107,15 @@ render();
 | `criticRating`、`audienceRating` | 可选整数，来源提供的媒体评分 |
 | `titleLogoPath` | 可选片名 Logo token。首页模板在 HTML 中声明此字段后由 Rex 按需提供 |
 | `watchProgress` | 可选观看进度，取值 0～1；首页仅对已开始播放的条目提供 |
+| `watchPosition` | 可选已观看位置，数值单位秒（非负）；首页按继续观看记录提供 |
+| `watchProgressText` | 可选进度文案（如 `看到 00:41:12` 或 `35.0%`），与原生继续观看卡片一致；已看完或未开始时省略 |
+| `lastPlayedAt`、`lastPlayedText` | 可选上次播放时间戳（Unix 秒）与相对时间文案（如 `2 小时前`） |
+| `resumeSource` | 可选续播来源名称（如 `本机`、`Emby`、`Plex`、`Trakt`），仅在宿主解析出多源/来源名时提供 |
+| `isPlayed` | 可选布尔值；仅在条目已标记看完时为 `true`，否则省略 |
 | `genreTitle`、`genreItems` | 可选分类文字；分类数组项为 `{id,title}` |
 | `peoples` | 人物数组，项为 `{id,title,avatar?,role?}` |
-| `duration`、`durationText` | 可选时长，数值单位秒；也可用来源的可读文案。首页卡片只提供 `duration`（继续观看为当前所看文件或那一集的时长），剩余时间可用 `duration * (1 - watchProgress)` 计算 |
-| `season`、`episode` | 可选数字，季/集信息；首页仅对剧集提供（继续观看为当前所看那一集） |
+| `duration`、`durationText` | 可选时长，数值单位秒；也可用来源的可读文案。首页卡片只提供 `duration`（继续观看为当前所看文件或那一集的时长），剩余时间可用 `duration * (1 - watchProgress)` 或 `duration - watchPosition` 计算 |
+| `season`、`episode`、`episodeCount`、`episodeText` | 可选季/集号、总集数与本地化集数文案（如 `第1季 · 第3集`）；首页仅对有季/集信息的剧集提供（继续观看为当前所看那一集） |
 | `language` | 可选字符串 |
 
 合成输入示例（仅供预览，不是 TMDB 身份样例）：
@@ -326,8 +331,21 @@ iOS、iPadOS 和 macOS 的横滑项和全宽单卡中，App 统一绘制独立�
 | `open('list')` | 用当前数据模块打开完整原生列表 |
 | `haptic('impact', 'light')` | 为交互提供轻触反馈 |
 | `<button data-rex-playlist="作品 id">` | 点击打开详情页同款原生「添加到…」菜单 |
+| `<meta name="rex-role" content="continue-watching">` | 标记模板为继续观看卡片，由宿主自动挂载原生继续观看操作菜单 |
 | `mark('watchlist', item.id)` | 切换当前作品的待看状态，沿用 App 的日历提示 |
 | `mark('favorite', item.id)` | 切换当前作品的收藏状态；网盘等未开放条目不可用 |
+
+### 标记为继续观看卡片
+
+在 `head` 中声明卡片角色为继续观看：
+
+```html
+<meta name="rex-role" content="continue-watching">
+```
+
+- **仅当卡片同时绑定继续观看数据源且声明该标签时生效**：宿主会像原生「继续观看」卡片一样为该模板挂载操作菜单（移除、收藏 / 取消收藏、标记已观看、查看详情；tvOS 菜单首项还包含「播放」）：iOS / tvOS 长按卡片弹出，Mac 右键弹出；绑定普通数据源时按普通卡片处理。
+- 推荐配合 `type=rail` 使用，使每张卡片唯一对应自己的条目；`type=card` / `type=full-width` 声明时操作目标为当前页首项，并保留原有分区菜单。标记已观看后会立即从该行移除等待续播重读，并沿用继续观看的片名与剧照补齐链；音乐条目保持原有音乐菜单。
+- `rex-role` 独立于 `rex-widget` 尺寸声明，重复或未知值按普通卡片处理，旧版客户端与上传校验静默忽略。
 
 该入口状态约定为 `{index:n}`，这不是所有宿主的通用 schema。index 只管理卡片内部当前选中项，导航始终传 id；不把 Promise 返回值当条目数据或播放器结果。
 
@@ -405,7 +423,7 @@ HTML 中配套使用 `<button id="favorite" aria-label="收藏">收藏</button>`
 
 在按钮上声明 `data-rex-playlist`，值为当前页作品的原始 `item.id`。每次切换条目都要更新属性。iOS、tvOS 和 Mac 由宿主接管有效按钮的点击，打开与详情页相同的原生菜单。支持待看的影片首项为「待看」，接着是最近列表、更多列表和新建。音频只显示播放列表选项。再次选择已勾选的目标即可移除作品。此次点击不派发 JS `click`，脚本不能主动加入或移除。无绑定、重复 id、人物和文本等无效目标按普通按钮处理，仍可收到 `click`。建议用 `canAddToList` 禁用并置灰。
 
-按钮外观完全由 HTML 决定。`inList(id)` 与详情页按钮的 ✓ 一致。加入任一播放列表或已加入菜单中的「待看」即返回 `true`，确认所有目标均未加入时返回 `false`，状态仍无法确定、不可添加或无数据库时返回 `null`。只判断待看时用 `RexWidget.marks(id)?.watchlist`。网页预览只在内存中切换状态并触发回调。下面的示例跟随卡片当前条目更新。
+按钮外观完全由 HTML 决定。`inList(id)` 返回当前作品的汇总加入状态：影片包含菜单中的「待看」和自建片单，单首歌曲包含音频列表，任一命中即返回 `true`，确认全部未加入时返回 `false`；专辑、歌单、有声书等无法按当前条目直接判断的内容，以及状态尚未确定、不可添加或无数据库时返回 `null`（仍可通过原生菜单添加）。`onListChanged` 只在汇总状态变化时通知，回调中重新读取状态。只判断待看时用 `RexWidget.marks(id)?.watchlist`。网页预览不解析真实模块，仅在内存中模拟状态变化并触发回调。下面的示例跟随卡片当前条目更新。
 
 ```html
 <button id="playlist" disabled>添加到…</button>

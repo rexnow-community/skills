@@ -148,11 +148,21 @@
       return ['movie', 'tv', 'series', 'episode', 'video', 'musicvideo'].includes(String(item?.mediaType || item?.type).toLowerCase())
         && window.RexWidget.canMark('watchlist', id);
     }
+    function isOpaqueContainer(item) {
+      return ['album', 'musicalbum', 'playlist', 'audiobook'].includes(String(item?.mediaType || item?.type).toLowerCase());
+    }
     function inList(id) {
       if (!canAddToList(id)) return null;
+      const item = markPage?.items?.find(item => item.id === id);
+      if (isOpaqueContainer(item)) return null;
       return playlist.has(id) || (showsWatchlist(id) && !!window.RexWidget.marks(id)?.watchlist);
     }
     function togglePlaylist(id) {
+      const item = markPage?.items?.find(item => item.id === id);
+      if (isOpaqueContainer(item)) {
+        showFeedback('模拟加入播放列表');
+        return;
+      }
       const before = inList(id);
       if (playlist.has(id)) playlist.delete(id);
       else playlist.add(id);
